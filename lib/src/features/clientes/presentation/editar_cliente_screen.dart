@@ -1,18 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../auth/presentation/auth_controller.dart';
 import 'clientes_controller.dart';
 
 class EditarClienteScreen extends ConsumerStatefulWidget {
   final String clienteId;
   final String nomeInicial;
   final String telefoneInicial;
+  final String? telefoneAlternativoInicial;
+  final String? emailInicial;
+  final String? enderecoInicial;
 
   const EditarClienteScreen({
     super.key,
     required this.clienteId,
     required this.nomeInicial,
     required this.telefoneInicial,
+    this.telefoneAlternativoInicial,
+    this.emailInicial,
+    this.enderecoInicial,
   });
 
   @override
@@ -23,6 +28,9 @@ class _EditarClienteScreenState extends ConsumerState<EditarClienteScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nomeController;
   late final TextEditingController _telefoneController;
+  late final TextEditingController _telefoneAlternativoController;
+  late final TextEditingController _emailController;
+  late final TextEditingController _enderecoController;
   bool _salvando = false;
 
   @override
@@ -30,12 +38,18 @@ class _EditarClienteScreenState extends ConsumerState<EditarClienteScreen> {
     super.initState();
     _nomeController = TextEditingController(text: widget.nomeInicial);
     _telefoneController = TextEditingController(text: widget.telefoneInicial);
+    _telefoneAlternativoController = TextEditingController(text: widget.telefoneAlternativoInicial ?? '');
+    _emailController = TextEditingController(text: widget.emailInicial ?? '');
+    _enderecoController = TextEditingController(text: widget.enderecoInicial ?? '');
   }
 
   @override
   void dispose() {
     _nomeController.dispose();
     _telefoneController.dispose();
+    _telefoneAlternativoController.dispose();
+    _emailController.dispose();
+    _enderecoController.dispose();
     super.dispose();
   }
 
@@ -49,6 +63,11 @@ class _EditarClienteScreenState extends ConsumerState<EditarClienteScreen> {
       clienteId: widget.clienteId,
       nome: _nomeController.text.trim(),
       telefone: _telefoneController.text.trim(),
+      telefoneAlternativo: _telefoneAlternativoController.text.trim().isNotEmpty
+          ? _telefoneAlternativoController.text.trim()
+          : null,
+      email: _emailController.text.trim().isNotEmpty ? _emailController.text.trim() : null,
+      endereco: _enderecoController.text.trim().isNotEmpty ? _enderecoController.text.trim() : null,
     );
 
     setState(() => _salvando = false);
@@ -132,6 +151,49 @@ class _EditarClienteScreenState extends ConsumerState<EditarClienteScreen> {
                     }
                     return null;
                   },
+                ),
+                const SizedBox(height: 16),
+
+                // Telefone Alternativo
+                TextFormField(
+                  controller: _telefoneAlternativoController,
+                  keyboardType: TextInputType.phone,
+                  decoration: const InputDecoration(
+                    labelText: 'Telefone Alternativo',
+                    prefixIcon: Icon(Icons.phone_android_rounded),
+                    hintText: '(DDD) 99999-9999',
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                // Email Opcional
+                TextFormField(
+                  controller: _emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(
+                    labelText: 'Email (opcional)',
+                    prefixIcon: Icon(Icons.email_rounded),
+                  ),
+                  validator: (value) {
+                    if (value != null && value.trim().isNotEmpty) {
+                      final emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+\$');
+                      if (!emailPattern.hasMatch(value.trim())) {
+                        return 'Informe um email válido ou deixe em branco.';
+                      }
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+
+                // Endereço Opcional
+                TextFormField(
+                  controller: _enderecoController,
+                  keyboardType: TextInputType.streetAddress,
+                  decoration: const InputDecoration(
+                    labelText: 'Endereço (opcional)',
+                    prefixIcon: Icon(Icons.location_on_rounded),
+                  ),
                 ),
                 const SizedBox(height: 40),
 

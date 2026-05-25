@@ -27,13 +27,31 @@ CREATE TABLE public.clientes (
     user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
     nome VARCHAR(255) NOT NULL,
     telefone VARCHAR(20) NOT NULL,
+    telefone_secundario VARCHAR(20),
+    email VARCHAR(255),
+    endereco TEXT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
 );
 
 -- Índice para otimizar queries por comerciante
 CREATE INDEX idx_clientes_user_id ON public.clientes(user_id);
 
--- 3. CRIAR TABELA DE VENDAS (CONTAS DE FIADO)
+-- 3. CRIAR TABELA DE LOJAS
+-- ================================================================================
+-- Armazena as informações da loja do comerciante para aparecer nas mensagens e comprovantes.
+CREATE TABLE public.lojas (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    nome VARCHAR(255) NOT NULL,
+    telefone VARCHAR(20),
+    endereco TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE
+);
+
+CREATE UNIQUE INDEX idx_lojas_user_id ON public.lojas(user_id);
+
+-- 4. CRIAR TABELA DE VENDAS (CONTAS DE FIADO)
 -- ================================================================================
 -- Armazena cada venda/compra realizada por um cliente
 -- Pode ser à vista ou fiado, com saldo devedor que será amortizado
@@ -85,6 +103,7 @@ ALTER TABLE public.clientes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.vendas ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.pagamentos ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.amortizacoes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.lojas ENABLE ROW LEVEL SECURITY;
 
 -- 7. CRIAR POLÍTICAS DE SEGURANÇA (RLS)
 -- ================================================================================
@@ -94,6 +113,14 @@ ON public.clientes
 FOR ALL 
 TO authenticated 
 USING (auth.uid() = user_id) 
+WITH CHECK (auth.uid() = user_id);
+
+-- Política para LOJAS: Comerciante gerencia sua própria loja
+CREATE POLICY "Comerciantes podem gerenciar sua própria loja"
+ON public.lojas
+FOR ALL
+TO authenticated
+USING (auth.uid() = user_id)
 WITH CHECK (auth.uid() = user_id);
 
 -- Política para VENDAS: Comerciante gerencia vendas de seus clientes

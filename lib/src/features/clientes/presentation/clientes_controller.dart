@@ -37,6 +37,9 @@ class ClientesController extends StateNotifier<AsyncValue<List<Map<String, dynam
     required String userId,
     required String nome,
     required String telefone,
+    String? telefoneAlternativo,
+    String? email,
+    String? endereco,
     required WidgetRef? ref,
   }) async {
     try {
@@ -45,6 +48,9 @@ class ClientesController extends StateNotifier<AsyncValue<List<Map<String, dynam
         userId: userId,
         nome: nome,
         telefone: telefone,
+        telefoneAlternativo: telefoneAlternativo,
+        email: email,
+        endereco: endereco,
         createdAt: DateTime.now(),
       );
       
@@ -68,6 +74,9 @@ class ClientesController extends StateNotifier<AsyncValue<List<Map<String, dynam
     required String clienteId,
     required String nome,
     required String telefone,
+    String? telefoneAlternativo,
+    String? email,
+    String? endereco,
   }) async {
     try {
       print('[ClientesController] Atualizando cliente $clienteId');
@@ -81,7 +90,7 @@ class ClientesController extends StateNotifier<AsyncValue<List<Map<String, dynam
       // Encontrar cliente na lista atual
       final clienteAtual = clientesData.firstWhere(
         (c) => c['id'] == clienteId,
-        orElse: () => {},
+        orElse: () => <String, dynamic>{},
       );
 
       if (clienteAtual.isEmpty) {
@@ -93,8 +102,11 @@ class ClientesController extends StateNotifier<AsyncValue<List<Map<String, dynam
         userId: clienteAtual['user_id'] as String,
         nome: nome,
         telefone: telefone,
+        telefoneAlternativo: clienteAtual['telefone_secundario'] as String? ?? telefoneAlternativo,
+        email: clienteAtual['email'] as String? ?? email,
+        endereco: clienteAtual['endereco'] as String? ?? endereco,
         status: clienteAtual['status'] ?? 'ativo',
-        createdAt: DateTime.parse(clienteAtual['created_at'] as String),
+        createdAt: _parseDateTime(clienteAtual['created_at']),
       );
 
       await _repository.atualizarCliente(clienteAtualizado);
@@ -104,6 +116,16 @@ class ClientesController extends StateNotifier<AsyncValue<List<Map<String, dynam
       print('Erro ao atualizar cliente: $e');
       return false;
     }
+  }
+
+  DateTime _parseDateTime(dynamic value) {
+    if (value is DateTime) {
+      return value;
+    }
+    if (value is String) {
+      return DateTime.parse(value);
+    }
+    throw FormatException('Formato de data inválido: $value');
   }
 
   /// Arquiva um cliente (soft delete).

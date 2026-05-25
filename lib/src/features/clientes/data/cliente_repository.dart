@@ -50,6 +50,9 @@ class ClienteRepository {
           .update({
             'nome': cliente.nome,
             'telefone': cliente.telefone,
+            'telefone_secundario': cliente.telefoneAlternativo,
+            'email': cliente.email,
+            'endereco': cliente.endereco,
             'status': cliente.status,
             'updated_at': DateTime.now().toIso8601String(),
           })

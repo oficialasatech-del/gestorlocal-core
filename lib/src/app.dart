@@ -4,6 +4,9 @@ import 'package:intl/intl.dart';
 import 'features/clientes/presentation/clientes_list_screen.dart';
 import 'features/clientes/presentation/cadastrar_cliente_screen.dart';
 import 'features/clientes/presentation/clientes_controller.dart';
+import 'features/loja/presentation/loja_controller.dart';
+import 'features/loja/presentation/loja_screen.dart';
+import 'features/whatsapp/presentation/notificar_whatsapp_screen.dart';
 import 'features/auth/presentation/login_screen.dart';
 import 'features/auth/presentation/signup_screen.dart';
 import 'features/auth/presentation/auth_controller.dart';
@@ -149,7 +152,7 @@ class DashboardMockScreen extends ConsumerWidget {
     // Calcular saldo total de todos os clientes
     final totalSaldo = ref.watch(clientesControllerProvider).when(
       loading: () => 0.0,
-      error: (_, __) => 0.0,
+      error: (_, stackTrace) => 0.0,
       data: (lista) {
         double soma = 0.0;
         for (var cliente in lista) {
@@ -161,6 +164,22 @@ class DashboardMockScreen extends ConsumerWidget {
     );
 
     return Scaffold(
+      appBar: AppBar(
+        title: const Text('Dashboard'),
+        centerTitle: false,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout_rounded),
+            tooltip: 'Sair',
+            onPressed: () async {
+              await ref.read(authControllerProvider.notifier).logout();
+              if (context.mounted) {
+                Navigator.of(context).pushReplacementNamed('/login');
+              }
+            },
+          ),
+        ],
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24.0),
@@ -184,21 +203,30 @@ class DashboardMockScreen extends ConsumerWidget {
                         ),
                       ),
                       Text(
-                        'Crédito Local',
+                        ref.watch(lojaProfileProvider).maybeWhen(
+                              data: (loja) => loja?.nome ?? 'Crédito Local',
+                              orElse: () => 'Crédito Local',
+                            ),
                         style: theme.textTheme.headlineMedium,
                       ),
                     ],
                   ),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.primary.withOpacity(0.1),
-                      shape: BoxShape.circle,
+                  InkWell(
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const LojaScreen()),
                     ),
-                    padding: const EdgeInsets.all(12),
-                    child: Icon(
-                      Icons.storefront_rounded,
-                      color: theme.colorScheme.primary,
-                      size: 28,
+                    borderRadius: BorderRadius.circular(32),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.primary.withAlpha((0.1 * 255).round()),
+                        shape: BoxShape.circle,
+                      ),
+                      padding: const EdgeInsets.all(12),
+                      child: Icon(
+                        Icons.storefront_rounded,
+                        color: theme.colorScheme.primary,
+                        size: 28,
+                      ),
                     ),
                   ),
                 ],
@@ -220,7 +248,7 @@ class DashboardMockScreen extends ConsumerWidget {
                    borderRadius: BorderRadius.circular(24),
                    boxShadow: [
                      BoxShadow(
-                       color: theme.colorScheme.primary.withOpacity(0.3),
+                       color: theme.colorScheme.primary.withAlpha((0.3 * 255).round()),
                        blurRadius: 20,
                        offset: const Offset(0, 8),
                      )
@@ -234,7 +262,7 @@ class DashboardMockScreen extends ConsumerWidget {
                        style: TextStyle(
                          fontSize: 12,
                          fontWeight: FontWeight.w800,
-                         color: Colors.white.withOpacity(0.8),
+                         color: Colors.white.withAlpha((0.8 * 255).round()),
                          letterSpacing: 1.5,
                        ),
                      ),
@@ -309,8 +337,8 @@ class DashboardMockScreen extends ConsumerWidget {
                     context,
                     Icons.message_rounded,
                     'Notificar WhatsApp',
-                    'Enviar comprovantes',
-                    () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ClientesListScreen())),
+                    'Enviar lembretes de saldo',
+                    () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificarWhatsAppScreen())),
                   ),
                 ],
               ),
@@ -324,7 +352,7 @@ class DashboardMockScreen extends ConsumerWidget {
                     color: theme.colorScheme.surface,
                     borderRadius: BorderRadius.circular(30),
                     border: Border.all(
-                      color: Colors.white.withOpacity(0.05),
+                      color: Colors.white.withAlpha((0.05 * 255).round()),
                       width: 1,
                     ),
                   ),
@@ -365,7 +393,7 @@ class DashboardMockScreen extends ConsumerWidget {
   ) {
     return Row(
       children: [
-        Icon(icon, color: Colors.white.withOpacity(0.9), size: 16),
+        Icon(icon, color: Colors.white.withAlpha((0.9 * 255).round()), size: 16),
         const SizedBox(width: 6),
         asyncValue.when(
           loading: () => const SizedBox(
@@ -376,7 +404,7 @@ class DashboardMockScreen extends ConsumerWidget {
               valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
             ),
           ),
-          error: (_, __) => Text(
+          error: (_, stackTrace) => Text(
             '0 $label',
             style: const TextStyle(
               fontSize: 13,

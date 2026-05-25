@@ -14,6 +14,7 @@ class Venda {
   final int numeroParcela; // Número da parcela atual (default 1)
   final int totalParcelas; // Total de parcelas (default 1)
   final String? vendaParceladaId; // ID para vincular parcelas
+  final double creditoUtilizado; // Quanto de crédito do cliente foi usado nesta venda
   final TipoPagamento tipoPagamento;
   final StatusVenda status;
   final DateTime dataVencimento;
@@ -30,6 +31,7 @@ class Venda {
     this.numeroParcela = 1,
     this.totalParcelas = 1,
     this.vendaParceladaId,
+    this.creditoUtilizado = 0.0,
     required this.tipoPagamento,
     required this.status,
     required this.dataVencimento,
@@ -63,6 +65,9 @@ class Venda {
       numeroParcela: json['numero_parcela'] as int? ?? 1,
       totalParcelas: json['total_parcelas'] as int? ?? 1,
       vendaParceladaId: json['venda_parcelada_id'] as String?,
+      creditoUtilizado: json['credito_utilizado'] != null
+          ? (json['credito_utilizado'] as num).toDouble()
+          : 0.0,
       tipoPagamento: json['tipo_pagamento'] == 'a_vista' 
           ? TipoPagamento.aVista 
           : TipoPagamento.fiado,
@@ -84,6 +89,7 @@ class Venda {
       'numero_parcela': numeroParcela,
       'total_parcelas': totalParcelas,
       'venda_parcelada_id': vendaParceladaId,
+      'credito_utilizado': creditoUtilizado,
       'tipo_pagamento': tipoPagamento == TipoPagamento.aVista ? 'a_vista' : 'fiado',
       'status': status.name,
       'data_vencimento': dataVencimento.toIso8601String().substring(0, 10), // Apenas a data YYYY-MM-DD
@@ -114,6 +120,7 @@ class Venda {
     int? numeroParcela,
     int? totalParcelas,
     String? vendaParceladaId,
+    double? creditoUtilizado,
     TipoPagamento? tipoPagamento,
     StatusVenda? status,
     DateTime? dataVencimento,
@@ -129,8 +136,7 @@ class Venda {
       percentualJuros: percentualJuros ?? this.percentualJuros,
       numeroParcela: numeroParcela ?? this.numeroParcela,
       totalParcelas: totalParcelas ?? this.totalParcelas,
-      vendaParceladaId: vendaParceladaId ?? this.vendaParceladaId,
-      tipoPagamento: tipoPagamento ?? this.tipoPagamento,
+      vendaParceladaId: vendaParceladaId ?? this.vendaParceladaId,      creditoUtilizado: creditoUtilizado ?? this.creditoUtilizado,      tipoPagamento: tipoPagamento ?? this.tipoPagamento,
       status: status ?? this.status,
       dataVencimento: dataVencimento ?? this.dataVencimento,
       createdAt: createdAt ?? this.createdAt,

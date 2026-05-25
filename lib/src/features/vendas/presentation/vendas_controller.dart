@@ -70,6 +70,60 @@ class VendasController extends StateNotifier<AsyncValue<void>> {
     }
   }
 
+  /// Registra uma nova venda aplicando crédito do cliente.
+  /// 
+  /// Similar a [lancarNovaVenda], mas recebe o saldo final já calculado
+  /// pela Stored Procedure (que já subtraiu o crédito) e registra o creditoUtilizado.
+  Future<bool> lancarNovaVendaComCredito({
+    required String clienteId,
+    required String descricao,
+    required int quantidade,
+    required double valorTotal,
+    required double saldoDevedorFinal,
+    required double creditoUtilizado,
+    required String statusVenda,
+    required DateTime vencimento,
+    double percentualJuros = 0,
+  }) async {
+    state = const AsyncValue.loading();
+    try {
+      final status = statusVenda == 'paga' ? StatusVenda.paga : StatusVenda.aberta;
+      
+      final novaVenda = Venda(
+        id: '',
+        clienteId: clienteId,
+        descricao: descricao,
+        quantidade: quantidade,
+        valorTotal: valorTotal,
+        saldoDevedor: saldoDevedorFinal,
+        creditoUtilizado: creditoUtilizado,
+        percentualJuros: percentualJuros,
+        tipoPagamento: TipoPagamento.fiado,
+        status: status,
+        dataVencimento: vencimento,
+        createdAt: DateTime.now(),
+      );
+
+      await _repository.registrarVendaComCredito(
+        venda: novaVenda,
+        saldoDevedorFinal: saldoDevedorFinal,
+        creditoUtilizado: creditoUtilizado,
+        statusVenda: statusVenda,
+      );
+      
+      // Invalida os provedores para forçar recarregamento
+      _ref.invalidate(vendasDoClienteProvider(clienteId));
+      _ref.read(clientesControllerProvider.notifier).carregarClientes();
+      _ref.read(totalVendasVencidasProvider.notifier).recarregar();
+
+      state = const AsyncValue.data(null);
+      return true;
+    } catch (e, stack) {
+      state = AsyncValue.error(e, stack);
+      return false;
+    }
+  }
+
   /// Registra uma venda parcelada.
   /// 
   /// Cria N vendas (uma por parcela) com o mesmo [vendaParceladaId].

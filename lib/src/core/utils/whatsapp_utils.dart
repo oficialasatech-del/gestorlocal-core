@@ -52,6 +52,25 @@ Obrigado pela preferência e confiança! Se tiver qualquer dúvida, estamos à d
 ''';
   }
 
+  /// Constrói uma mensagem de lembrete de saldo em aberto.
+  static String formatarMensagemLembrete({
+    required String comercianteNome,
+    required String clienteNome,
+    required double saldoDevedor,
+  }) {
+    final formatadorMoeda = NumberFormat.simpleCurrency(locale: 'pt_BR');
+
+    return '''
+Olá, $clienteNome! 🏪 *Lembrete de Pagamento - $comercianteNome*
+
+Verificamos que você ainda possui um saldo em aberto de *${formatadorMoeda.format(saldoDevedor)}*.
+
+Por favor, faça o pagamento assim que possível para manter seu caderninho em dia.
+
+Qualquer dúvida estamos à disposição. Obrigado pela preferência!
+''';
+  }
+
   /// Constrói uma mensagem formatada de comprovante de pagamento com amortizações em cascata.
   static String formatarMensagemPagamento({
     required String comercianteNome,

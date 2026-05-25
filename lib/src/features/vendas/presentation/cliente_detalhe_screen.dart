@@ -4,21 +4,28 @@ import 'package:intl/intl.dart';
 import '../domain/venda.dart';
 import 'vendas_controller.dart';
 import 'registrar_venda_screen.dart';
-import '../../pagamentos/presentation/pagamentos_controller.dart';
 import '../../pagamentos/presentation/recuperar_pagamento_dialog.dart';
 import '../../../core/utils/whatsapp_utils.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../clientes/presentation/clientes_controller.dart';
+import '../../clientes/presentation/editar_cliente_screen.dart';
 
 class ClienteDetalheScreen extends ConsumerStatefulWidget {
   final String clienteId;
   final String nome;
   final String telefone;
+  final String? telefoneAlternativo;
+  final String? email;
+  final String? endereco;
 
   const ClienteDetalheScreen({
     super.key,
     required this.clienteId,
     required this.nome,
     required this.telefone,
+    this.telefoneAlternativo,
+    this.email,
+    this.endereco,
   });
 
   @override
@@ -26,6 +33,22 @@ class ClienteDetalheScreen extends ConsumerStatefulWidget {
 }
 
 class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
+  late String _nome;
+  late String _telefone;
+  String? _telefoneAlternativo;
+  String? _email;
+  String? _endereco;
+
+  @override
+  void initState() {
+    super.initState();
+    _nome = widget.nome;
+    _telefone = widget.telefone;
+    _telefoneAlternativo = widget.telefoneAlternativo;
+    _email = widget.email;
+    _endereco = widget.endereco;
+  }
+
   @override
   void dispose() {
     super.dispose();
@@ -40,11 +63,54 @@ class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
       context: context,
       builder: (context) => RecuperarPagamentoDialog(
         clienteId: widget.clienteId,
-        clienteNome: widget.nome,
-        clienteTelefone: widget.telefone,
+        clienteNome: _nome,
+        clienteTelefone: _telefone,
         saldoTotal: saldoTotal,
         vendasAbertas: vendasAbertas,
       ),
+    );
+  }
+
+  Future<void> _abrirEnderecoNoMapa() async {
+    final endereco = _endereco?.trim();
+    if (endereco == null || endereco.isEmpty) return;
+
+    final uri = Uri.parse(
+      'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(endereco)}',
+    );
+
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } else {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Não foi possível abrir o Google Maps.')),
+        );
+      }
+    }
+  }
+
+  Future<void> _atualizarDadosDoCliente() async {
+    await ref.read(clientesControllerProvider.notifier).carregarClientes();
+    final clientesState = ref.read(clientesControllerProvider);
+    clientesState.when(
+      data: (lista) {
+        final cliente = lista.firstWhere(
+          (c) => c['id'] == widget.clienteId,
+          orElse: () => {},
+        );
+        if (cliente.isNotEmpty) {
+          setState(() {
+            _nome = cliente['nome'] as String;
+            _telefone = cliente['telefone'] as String;
+            _telefoneAlternativo = cliente['telefone_secundario'] as String?;
+            _email = cliente['email'] as String?;
+            _endereco = cliente['endereco'] as String?;
+          });
+        }
+      },
+      loading: () {},
+      error: (_, __) {},
     );
   }
 
@@ -206,14 +272,14 @@ class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
               onPressed: () async {
                 final mensagem = WhatsAppUtils.formatarMensagemPagamento(
                   comercianteNome: 'Você',
-                  clienteNome: widget.nome,
+                  clienteNome: _nome,
                   valorPago: valorPago,
                   saldoRestante: saldoTroco,
                   amortizacoes: amortizacoes,
                 );
 
                 final url = WhatsAppUtils.gerarUrlWhatsApp(
-                  telefone: widget.telefone,
+                  telefone: _telefone,
                   mensagem: mensagem,
                 );
 
@@ -242,6 +308,30 @@ class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
         title: const Text('Ficha do Cliente'),
         backgroundColor: Colors.transparent,
         elevation: 0,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.edit_rounded),
+            tooltip: 'Editar cliente',
+            onPressed: () async {
+              final resultado = await Navigator.of(context).push<bool>(
+                MaterialPageRoute(
+                  builder: (context) => EditarClienteScreen(
+                    clienteId: widget.clienteId,
+                    nomeInicial: _nome,
+                    telefoneInicial: _telefone,
+                    telefoneAlternativoInicial: _telefoneAlternativo,
+                    emailInicial: _email,
+                    enderecoInicial: _endereco,
+                  ),
+                ),
+              );
+
+              if (resultado == true) {
+                await _atualizarDadosDoCliente();
+              }
+            },
+          ),
+        ],
       ),
       body: SafeArea(
         child: Column(
@@ -260,16 +350,52 @@ class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              widget.nome,
+                              _nome,
                               style: theme.textTheme.headlineMedium?.copyWith(fontSize: 22),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              widget.telefone,
+                              _telefone,
                               style: theme.textTheme.bodyLarge,
                             ),
+                            if (_telefoneAlternativo != null && _telefoneAlternativo!.isNotEmpty) ...[
+                              const SizedBox(height: 4),
+                              Text(
+                                'Alternativo: $_telefoneAlternativo',
+                                style: theme.textTheme.bodyMedium?.copyWith(color: Colors.grey[300]),
+                              ),
+                            ],
+                            if (_email != null && _email!.isNotEmpty) ...[
+                              const SizedBox(height: 4),
+                              Text(
+                                _email!,
+                                style: theme.textTheme.bodyMedium?.copyWith(color: Colors.grey[300]),
+                              ),
+                            ],
+                            if (_endereco != null && _endereco!.isNotEmpty) ...[
+                              const SizedBox(height: 4),
+                              GestureDetector(
+                                onTap: _abrirEnderecoNoMapa,
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Icon(Icons.location_on_rounded, size: 16, color: Colors.lightBlueAccent),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: Text(
+                                        _endereco!,
+                                        style: theme.textTheme.bodyMedium?.copyWith(
+                                          color: Colors.lightBlueAccent,
+                                          decoration: TextDecoration.underline,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -387,8 +513,8 @@ class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
                               MaterialPageRoute(
                                 builder: (context) => RegistrarVendaScreen(
                                   clienteId: widget.clienteId,
-                                  clienteNome: widget.nome,
-                                  clienteTelefone: widget.telefone,
+                                  clienteNome: _nome,
+                                  clienteTelefone: _telefone,
                                 ),
                               ),
                             );

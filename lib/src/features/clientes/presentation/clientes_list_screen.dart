@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import '../../auth/presentation/auth_controller.dart';
 import 'clientes_controller.dart';
 import 'cadastrar_cliente_screen.dart';
+import 'editar_cliente_screen.dart';
 import '../../vendas/presentation/cliente_detalhe_screen.dart';
 
 class ClientesListScreen extends ConsumerStatefulWidget {
@@ -22,6 +24,103 @@ class _ClientesListScreenState extends ConsumerState<ClientesListScreen> {
     super.dispose();
   }
 
+  Future<bool?> _mostrarConfirmacao({
+    required String titulo,
+    required String mensagem,
+    required String acaoPositivo,
+  }) async {
+    return showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(titulo),
+        content: Text(mensagem),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(acaoPositivo),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _editarCliente(Map<String, dynamic> cliente) async {
+    final resultado = await Navigator.of(context).push<bool?>(
+      MaterialPageRoute(
+        builder: (context) => EditarClienteScreen(
+          clienteId: cliente['id'] as String,
+          nomeInicial: cliente['nome'] as String,
+          telefoneInicial: cliente['telefone'] as String,
+          telefoneAlternativoInicial: cliente['telefone_secundario'] as String?,
+          emailInicial: cliente['email'] as String?,
+          enderecoInicial: cliente['endereco'] as String?,
+        ),
+      ),
+    );
+
+    if (resultado == true) {
+      ref.read(clientesControllerProvider.notifier).carregarClientes();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Cliente atualizado com sucesso!'),
+            backgroundColor: Color(0xFF10B981),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _arquivarCliente(String clienteId) async {
+    final confirmado = await _mostrarConfirmacao(
+      titulo: 'Arquivar cliente',
+      mensagem: 'Deseja arquivar este cliente? Ele ficará inativo e o histórico será mantido.',
+      acaoPositivo: 'Arquivar',
+    );
+
+    if (confirmado != true) return;
+
+    final sucesso = await ref.read(clientesControllerProvider.notifier).arquivarCliente(clienteId);
+    if (sucesso) {
+      await ref.read(clientesControllerProvider.notifier).carregarClientes();
+    }
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(sucesso ? 'Cliente arquivado.' : 'Falha ao arquivar cliente.'),
+          backgroundColor: sucesso ? const Color(0xFF10B981) : const Color(0xFFEF4444),
+        ),
+      );
+    }
+  }
+
+  Future<void> _deletarCliente(String clienteId) async {
+    final confirmado = await _mostrarConfirmacao(
+      titulo: 'Deletar cliente',
+      mensagem: 'Esta ação é irreversível. Deseja deletar este cliente permanentemente?',
+      acaoPositivo: 'Deletar',
+    );
+
+    if (confirmado != true) return;
+
+    final sucesso = await ref.read(clientesControllerProvider.notifier).deletarClientePermanentemente(clienteId);
+    if (sucesso) {
+      await ref.read(clientesControllerProvider.notifier).carregarClientes();
+    }
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(sucesso ? 'Cliente deletado.' : 'Falha ao deletar cliente.'),
+          backgroundColor: sucesso ? const Color(0xFF10B981) : const Color(0xFFEF4444),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -34,6 +133,16 @@ class _ClientesListScreenState extends ConsumerState<ClientesListScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         actions: [
+          IconButton(
+            icon: const Icon(Icons.logout_rounded),
+            tooltip: 'Sair',
+            onPressed: () async {
+              await ref.read(authControllerProvider.notifier).logout();
+              if (context.mounted) {
+                Navigator.of(context).pushReplacementNamed('/login');
+              }
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
             onPressed: () =>
@@ -165,6 +274,9 @@ class _ClientesListScreenState extends ConsumerState<ClientesListScreen> {
                                     clienteId: clienteId,
                                     nome: nome,
                                     telefone: telefone,
+                                    telefoneAlternativo: cliente['telefone_secundario'] as String?,
+                                    email: cliente['email'] as String?,
+                                    endereco: cliente['endereco'] as String?,
                                   ),
                                 ),
                               );
@@ -194,7 +306,37 @@ class _ClientesListScreenState extends ConsumerState<ClientesListScreen> {
                                       ],
                                     ),
                                   ),
-                                  const SizedBox(width: 16),
+                                  PopupMenuButton<String>(
+                                    icon: const Icon(Icons.more_vert_rounded),
+                                    onSelected: (value) {
+                                      switch (value) {
+                                        case 'editar':
+                                          _editarCliente(cliente);
+                                          break;
+                                        case 'arquivar':
+                                          _arquivarCliente(clienteId);
+                                          break;
+                                        case 'deletar':
+                                          _deletarCliente(clienteId);
+                                          break;
+                                      }
+                                    },
+                                    itemBuilder: (context) => [
+                                      const PopupMenuItem(
+                                        value: 'editar',
+                                        child: Text('Editar'),
+                                      ),
+                                      const PopupMenuItem(
+                                        value: 'arquivar',
+                                        child: Text('Arquivar'),
+                                      ),
+                                      const PopupMenuItem(
+                                        value: 'deletar',
+                                        child: Text('Deletar'),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(width: 8),
                                   // Badge de Saldo
                                   Container(
                                     padding: const EdgeInsets.symmetric(

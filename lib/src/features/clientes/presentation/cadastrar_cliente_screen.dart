@@ -14,12 +14,18 @@ class _CadastrarClienteScreenState extends ConsumerState<CadastrarClienteScreen>
   final _formKey = GlobalKey<FormState>();
   final _nomeController = TextEditingController();
   final _telefoneController = TextEditingController();
+  final _telefoneAlternativoController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _enderecoController = TextEditingController();
   bool _salvando = false;
 
   @override
   void dispose() {
     _nomeController.dispose();
     _telefoneController.dispose();
+    _telefoneAlternativoController.dispose();
+    _emailController.dispose();
+    _enderecoController.dispose();
     super.dispose();
   }
 
@@ -47,6 +53,9 @@ class _CadastrarClienteScreenState extends ConsumerState<CadastrarClienteScreen>
       userId: currentUser.id,
       nome: _nomeController.text.trim(),
       telefone: _telefoneController.text.trim(),
+      telefoneAlternativo: _telefoneAlternativoController.text.trim().isNotEmpty ? _telefoneAlternativoController.text.trim() : null,
+      email: _emailController.text.trim().isNotEmpty ? _emailController.text.trim() : null,
+      endereco: _enderecoController.text.trim().isNotEmpty ? _enderecoController.text.trim() : null,
       ref: ref,
     );
 
@@ -131,6 +140,49 @@ class _CadastrarClienteScreenState extends ConsumerState<CadastrarClienteScreen>
                     }
                     return null;
                   },
+                ),
+                const SizedBox(height: 16),
+
+                // Telefone Alternativo
+                TextFormField(
+                  controller: _telefoneAlternativoController,
+                  keyboardType: TextInputType.phone,
+                  decoration: const InputDecoration(
+                    labelText: 'Telefone Alternativo',
+                    prefixIcon: Icon(Icons.phone_android_rounded),
+                    hintText: '(DDD) 99999-9999',
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                // Email Opcional
+                TextFormField(
+                  controller: _emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(
+                    labelText: 'Email (opcional)',
+                    prefixIcon: Icon(Icons.email_rounded),
+                  ),
+                  validator: (value) {
+                    if (value != null && value.trim().isNotEmpty) {
+                      final emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+\$');
+                      if (!emailPattern.hasMatch(value.trim())) {
+                        return 'Informe um email válido ou deixe em branco.';
+                      }
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+
+                // Endereço Opcional
+                TextFormField(
+                  controller: _enderecoController,
+                  keyboardType: TextInputType.streetAddress,
+                  decoration: const InputDecoration(
+                    labelText: 'Endereço (opcional)',
+                    prefixIcon: Icon(Icons.location_on_rounded),
+                  ),
                 ),
                 const SizedBox(height: 40),
 

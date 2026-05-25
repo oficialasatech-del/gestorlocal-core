@@ -28,7 +28,16 @@ ALTER TABLE public.clientes ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMP WITH T
 ALTER TABLE public.clientes ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now());
 
 -- ================================================================================
--- 4. Criar índice para filtrar clientes ativos
+-- 4. Adicionar campos opcionais de contato
+-- ================================================================================
+-- Permite armazenar telefone alternativo, email ou endereço do cliente
+
+ALTER TABLE public.clientes ADD COLUMN IF NOT EXISTS telefone_secundario VARCHAR(20);
+ALTER TABLE public.clientes ADD COLUMN IF NOT EXISTS email VARCHAR(255);
+ALTER TABLE public.clientes ADD COLUMN IF NOT EXISTS endereco TEXT;
+
+-- ================================================================================
+-- 5. Criar índice para filtrar clientes ativos
 -- ================================================================================
 -- Otimiza queries que buscam apenas clientes "ativo"
 

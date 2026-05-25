@@ -2,11 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter/services.dart';
-import 'vendas_controller.dart';
-import '../../../core/utils/whatsapp_utils.dart';
-import '../../../core/utils/decimal_formatter.dart';
-import '../../../core/formatters/currency_input_formatter.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'vendas_controller.dart';
+import '../../auth/presentation/auth_controller.dart';
+import '../../clientes/presentation/clientes_controller.dart';
+import '../../loja/presentation/loja_controller.dart';
+import '../../pagamentos/data/pagamento_repository.dart';
+import '../../../core/utils/decimal_formatter.dart';
+import '../../../core/utils/whatsapp_utils.dart';
+import '../../../core/formatters/currency_input_formatter.dart';
 
 class RegistrarVendaScreen extends ConsumerStatefulWidget {
   final String clienteId;
@@ -34,6 +38,7 @@ class _RegistrarVendaScreenState extends ConsumerState<RegistrarVendaScreen> {
   int _numeroParcelas = 1;
   DateTime _dataVencimento = DateTime.now().add(const Duration(days: 30)); // Vencimento padrão de 30 dias
   bool _salvando = false;
+  bool _usarCredito = false; // Novo: controle de uso de crédito
 
   @override
   void dispose() {
@@ -44,27 +49,167 @@ class _RegistrarVendaScreenState extends ConsumerState<RegistrarVendaScreen> {
     super.dispose();
   }
 
-  Future<void> _selecionarData() async {
-    final selecionada = await showDatePicker(
-      context: context,
-      initialDate: _dataVencimento,
-      firstDate: DateTime.now(),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
-    );
+  Future<void> _submeter() async {
+    if (!_formKey.currentState!.validate()) return;
 
-    if (selecionada != null) {
-      setState(() => _dataVencimento = selecionada);
+    final valor = DecimalFormatter.parseDecimal(_valorController.text.trim()) ?? 0.0;
+    final quantidade = int.tryParse(_quantidadeController.text.trim()) ?? 1;
+    final percentualJuros = double.tryParse(_jurosController.text.trim()) ?? 0.0;
+    final valorTotalBase = valor * quantidade;
+    final jurosCalculado = valorTotalBase * (percentualJuros / 100);
+    final totalComJuros = valorTotalBase + jurosCalculado;
+
+    setState(() => _salvando = true);
+
+    try {
+      bool sucesso = false;
+
+      // Se está usando crédito, chamar a SP para calcular o impacto
+      double saldoDevedorFinal = totalComJuros;
+      double creditoUtilizado = 0.0;
+      String statusVenda = 'aberta';
+
+      if (_usarCredito) {
+        try {
+          final pagamentoRepo = ref.read(pagamentoRepositoryProvider);
+          final resultadoCredito = await pagamentoRepo.usarCreditoNaVenda(
+            clienteId: widget.clienteId,
+            valorVenda: totalComJuros,
+            usarCredito: true,
+          );
+
+          saldoDevedorFinal = (resultadoCredito['saldo_devedor_final'] as num).toDouble();
+          creditoUtilizado = (resultadoCredito['credito_utilizado'] as num).toDouble();
+          statusVenda = resultadoCredito['status_venda'] as String;
+        } catch (e) {
+          print('[ERROR] Erro ao calcular crédito: $e');
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Erro ao processar crédito: $e')),
+            );
+          }
+          setState(() => _salvando = false);
+          return;
+        }
+      }
+
+      // Chamar o controller apropriado
+      if (_numeroParcelas == 1) {
+        if (_usarCredito && creditoUtilizado > 0) {
+          // Usar novo método que suporta crédito
+          sucesso = await ref.read(vendasControllerProvider.notifier).lancarNovaVendaComCredito(
+            clienteId: widget.clienteId,
+            descricao: _descricaoController.text.trim(),
+            quantidade: quantidade,
+            valorTotal: valorTotalBase,
+            saldoDevedorFinal: saldoDevedorFinal,
+            creditoUtilizado: creditoUtilizado,
+            statusVenda: statusVenda,
+            percentualJuros: percentualJuros,
+            vencimento: _dataVencimento,
+          );
+        } else {
+          // Método original
+          sucesso = await ref.read(vendasControllerProvider.notifier).lancarNovaVenda(
+            clienteId: widget.clienteId,
+            descricao: _descricaoController.text.trim(),
+            quantidade: quantidade,
+            valorTotal: valorTotalBase,
+            saldoDevedor: totalComJuros,
+            percentualJuros: percentualJuros,
+            vencimento: _dataVencimento,
+          );
+        }
+      } else {
+        // Para parceladas, usar método original por enquanto
+        sucesso = await ref.read(vendasControllerProvider.notifier).lancarVendaParcelada(
+          clienteId: widget.clienteId,
+          descricao: _descricaoController.text.trim(),
+          quantidade: quantidade,
+          valorTotal: valorTotalBase,
+          saldoDevedorComJuros: totalComJuros,
+          percentualJuros: percentualJuros,
+          totalParcelas: _numeroParcelas,
+          vencimento: _dataVencimento,
+        );
+      }
+
+      if (mounted) {
+        setState(() => _salvando = false);
+        if (sucesso) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Fiado registrado com sucesso!'),
+              backgroundColor: Colors.green,
+            ),
+          );
+
+          final enviarWhatsApp = await showDialog<bool>(
+            context: context,
+            builder: (context) => AlertDialog(
+              title: const Text('Notificar cliente'),
+              content: const Text('Deseja enviar uma mensagem de confirmação pelo WhatsApp?'),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(false),
+                  child: const Text('Não'),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(true),
+                  child: const Text('Sim'),
+                ),
+              ],
+            ),
+          ) ?? false;
+
+          if (mounted && enviarWhatsApp) {
+            await _notificarClientePorWhatsApp(
+              descricao: _descricaoController.text.trim(),
+              valor: totalComJuros,
+              vencimento: _dataVencimento,
+            );
+          }
+
+          if (mounted) {
+            Navigator.of(context).pop(true);
+          }
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Erro ao registrar fiado.'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      print('[ERROR] Erro geral ao submeter: $e');
+      if (mounted) {
+        setState(() => _salvando = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Erro: $e')),
+        );
+      }
     }
   }
 
-  Future<void> _enviarNotificacaoWhatsApp(double valor) async {
-    // Monta a mensagem e a URL de redirecionamento para o WhatsApp
+  Future<void> _notificarClientePorWhatsApp({
+    required String descricao,
+    required double valor,
+    required DateTime vencimento,
+  }) async {
+    final lojaAsync = ref.read(lojaProfileProvider);
+    final commercianteNome = lojaAsync.maybeWhen(
+      data: (loja) => loja?.nome,
+      orElse: () => null,
+    ) ?? ref.read(currentUserProvider)?.email ?? 'Seu comerciante';
+
     final mensagem = WhatsAppUtils.formatarMensagemVenda(
-      comercianteNome: 'Minha Loja',
+      comercianteNome: commercianteNome,
       clienteNome: widget.clienteNome,
-      descricao: _descricaoController.text.trim(),
+      descricao: descricao,
       valor: valor,
-      vencimento: _dataVencimento,
+      vencimento: vencimento,
     );
 
     final url = WhatsAppUtils.gerarUrlWhatsApp(
@@ -75,143 +220,14 @@ class _RegistrarVendaScreenState extends ConsumerState<RegistrarVendaScreen> {
     final uri = Uri.parse(url);
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
-    }
-  }
-
-  Future<void> _submeter() async {
-    if (!_formKey.currentState!.validate()) return;
-
-    setState(() => _salvando = true);
-
-    final valorTotal = DecimalFormatter.parseDecimal(_valorController.text) ?? 0;
-    final quantidade = int.parse(_quantidadeController.text);
-    final percentualJuros = DecimalFormatter.parseDecimal(_jurosController.text) ?? 0;
-    
-    // Calcular saldo devedor COM juros inclusos
-    final saldoDevedorComJuros = percentualJuros > 0 
-        ? valorTotal * (1 + (percentualJuros / 100))
-        : valorTotal;
-
-    final controller = ref.read(vendasControllerProvider.notifier);
-    
-    bool sucesso;
-    
-    if (_numeroParcelas > 1) {
-      // Lançar venda parcelada
-      sucesso = await controller.lancarVendaParcelada(
-        clienteId: widget.clienteId,
-        descricao: _descricaoController.text.trim(),
-        quantidade: quantidade,
-        valorTotal: valorTotal,
-        saldoDevedorComJuros: saldoDevedorComJuros,
-        vencimento: _dataVencimento,
-        percentualJuros: percentualJuros,
-        totalParcelas: _numeroParcelas,
-      );
-    } else {
-      // Lançar venda simples (sem parcelamento)
-      sucesso = await controller.lancarNovaVenda(
-        clienteId: widget.clienteId,
-        descricao: _descricaoController.text.trim(),
-        quantidade: quantidade,
-        valorTotal: valorTotal,
-        saldoDevedor: saldoDevedorComJuros,
-        vencimento: _dataVencimento,
-        percentualJuros: percentualJuros,
+    } else if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Não foi possível abrir o WhatsApp.'),
+          backgroundColor: Colors.red,
+        ),
       );
     }
-
-    setState(() => _salvando = false);
-
-    if (mounted) {
-      if (sucesso) {
-        // Exibe feedback
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(_numeroParcelas > 1 
-              ? 'Venda lançada em $_numeroParcelas parcelas com sucesso!'
-              : 'Venda lançada no fiado com sucesso!'),
-            backgroundColor: const Color(0xFF10B981),
-          ),
-        );
-
-        // Pergunta se deseja enviar comprovante no WhatsApp
-        _exibirDialogWhatsApp(saldoDevedorComJuros, percentualJuros);
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Erro ao salvar venda. Tente novamente.'),
-            backgroundColor: Color(0xFFEF4444),
-          ),
-        );
-      }
-    }
-  }
-
-  void _exibirDialogWhatsApp(double saldoDevedorComJuros, double percentualJuros) {
-    final valorOriginal = percentualJuros > 0 
-        ? saldoDevedorComJuros / (1 + (percentualJuros / 100))
-        : saldoDevedorComJuros;
-    
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text('Enviar Comprovante?'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Deseja enviar o comprovante desta compra de fiado para o WhatsApp do cliente ${widget.clienteNome}?'),
-              if (percentualJuros > 0) ...[
-                const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.orange.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Juros Simples Aplicado',
-                        style: TextStyle(fontWeight: FontWeight.bold, color: Colors.orange),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'R\$ ${valorOriginal.toStringAsFixed(2)} + $percentualJuros% = R\$ ${saldoDevedorComJuros.toStringAsFixed(2)}',
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop(); // Fecha o dialog
-                Navigator.of(context).pop(); // Retorna para a ficha do cliente
-              },
-              child: const Text('Não', style: TextStyle(color: Colors.grey)),
-            ),
-            TextButton(
-              onPressed: () async {
-                Navigator.of(context).pop(); // Fecha o dialog
-                await _enviarNotificacaoWhatsApp(saldoDevedorComJuros);
-                if (mounted) {
-                  Navigator.of(context).pop(); // Retorna para a ficha do cliente
-                }
-              },
-              child: const Text('Sim, Enviar', style: TextStyle(color: Color(0xFF10B981), fontWeight: FontWeight.bold)),
-            ),
-          ],
-        );
-      },
-    );
   }
 
   @override
@@ -219,11 +235,45 @@ class _RegistrarVendaScreenState extends ConsumerState<RegistrarVendaScreen> {
     final theme = Theme.of(context);
     final formatadorData = DateFormat('dd/MM/yyyy');
 
+    // Buscar dados do cliente (incluindo saldo crédito)
+    final clienteAsync = ref.watch(clientesControllerProvider).whenData(
+      (clientes) {
+        return clientes.firstWhere(
+          (c) => c['id'] == widget.clienteId,
+          orElse: () => <String, dynamic>{'saldo_credito': 0.0},
+        );
+      },
+    );
+
+    // Cálculos dinâmicos em tempo real para o resumo visual na tela
+    final valorUnitario = DecimalFormatter.parseDecimal(_valorController.text.trim()) ?? 0.0;
+    final qtd = int.tryParse(_quantidadeController.text.trim()) ?? 1;
+    final jurosPct = double.tryParse(_jurosController.text.trim()) ?? 0.0;
+    
+    final subtotal = valorUnitario * qtd;
+    final jurosCalculado = subtotal * (jurosPct / 100);
+    final totalComJuros = subtotal + jurosCalculado;
+
+    // Saldo crédito disponível
+    double saldoCreditoDisponivel = 0.0;
+    clienteAsync.whenData((cliente) {
+      saldoCreditoDisponivel = (cliente['saldo_credito'] as num? ?? 0).toDouble();
+    });
+
+    // Cálculo do saldo após usar crédito
+    double creditoASerUsado = 0.0;
+    double saldoFinalAposCrédito = totalComJuros;
+    
+    if (_usarCredito && saldoCreditoDisponivel > 0) {
+      creditoASerUsado = saldoCreditoDisponivel >= totalComJuros 
+          ? totalComJuros 
+          : saldoCreditoDisponivel;
+      saldoFinalAposCrédito = totalComJuros - creditoASerUsado;
+    }
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Lançar Venda (Fiado)'),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
+        title: const Text('Lançar Novo Fiado'),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -231,59 +281,157 @@ class _RegistrarVendaScreenState extends ConsumerState<RegistrarVendaScreen> {
           child: Form(
             key: _formKey,
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  'Lançamento de Fiado',
-                  style: theme.textTheme.headlineMedium,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Registrando fiado para: ${widget.clienteNome}',
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    color: theme.colorScheme.primary,
-                    fontWeight: FontWeight.bold,
+                // Card informativo do cliente
+                Card(
+                  elevation: 0,
+                  color: theme.colorScheme.primaryContainer.withAlpha((0.2 * 255).round()),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: BorderSide(
+                      color: theme.colorScheme.primaryContainer.withAlpha((0.5 * 255).round()),
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16.0),
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          backgroundColor: theme.colorScheme.primary,
+                          foregroundColor: theme.colorScheme.onPrimary,
+                          child: const Icon(Icons.person),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                widget.clienteNome,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              Text(
+                                widget.clienteTelefone,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.hintColor,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                const SizedBox(height: 32),
+                const SizedBox(height: 16),
 
-                // Campo Produto/Descrição
+                // Card de Crédito Disponível (Novo)
+                clienteAsync.when(
+                  loading: () => const SizedBox.shrink(),
+                  error: (_, __) => const SizedBox.shrink(),
+                  data: (cliente) {
+                    final saldoCredito = (cliente['saldo_credito'] as num? ?? 0).toDouble();
+                    
+                    if (saldoCredito <= 0) {
+                      return const SizedBox.shrink();
+                    }
+
+                    return Column(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: Colors.green.withAlpha((0.1 * 255).round()),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: Colors.green.withAlpha((0.3 * 255).round()),
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.account_balance_wallet,
+                                    color: Colors.green.shade700,
+                                    size: 20,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    'Crédito Disponível',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.green.shade700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    DecimalFormatter.formatCurrency(saldoCredito),
+                                    style: TextStyle(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.green.shade700,
+                                    ),
+                                  ),
+                                  Transform.scale(
+                                    scale: 0.8,
+                                    child: Switch(
+                                      value: _usarCredito,
+                                      onChanged: (newValue) {
+                                        setState(() {
+                                          _usarCredito = newValue;
+                                        });
+                                      },
+                                      activeColor: Colors.green,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                _usarCredito 
+                                    ? 'Crédito será abatido desta compra'
+                                    : 'Toque para usar crédito',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: Colors.grey.shade600,
+                                  fontStyle: FontStyle.italic,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+                    );
+                  },
+                ),
+
+                const SizedBox(height: 24),
+
+                // Formulário
                 TextFormField(
                   controller: _descricaoController,
                   decoration: const InputDecoration(
-                    labelText: 'Descrição da Compra (ex: 2kg de Carne)',
-                    prefixIcon: Icon(Icons.shopping_bag_rounded),
+                    labelText: 'Descrição da Compra',
+                    prefixIcon: Icon(Icons.description_outlined),
                   ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Por favor, informe a descrição.';
-                    }
-                    return null;
-                  },
+                  validator: (v) => v == null || v.trim().isEmpty ? 'Insira uma descrição' : null,
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 16),
 
                 Row(
                   children: [
-                    // Campo Quantidade
-                    Expanded(
-                      flex: 1,
-                      child: TextFormField(
-                        controller: _quantidadeController,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Qtd.',
-                        ),
-                        validator: (value) {
-                          if (value == null || int.tryParse(value) == null || int.parse(value) <= 0) {
-                            return 'Inválido.';
-                          }
-                          return null;
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    // Campo Valor
                     Expanded(
                       flex: 2,
                       child: TextFormField(
@@ -294,199 +442,212 @@ class _RegistrarVendaScreenState extends ConsumerState<RegistrarVendaScreen> {
                           CurrencyInputFormatter(),
                         ],
                         decoration: const InputDecoration(
-                          labelText: 'Valor Total (R\$)',
-                          prefixIcon: Icon(Icons.monetization_on_rounded),
-                          hintText: '0,00',
+                          labelText: 'Valor (R\$)',
+                          prefixIcon: Icon(Icons.attach_money_rounded),
                         ),
-                        onChanged: (_) {
-                          setState(() {}); // Atualizar preview de parcelas
-                        },
-                        validator: (value) {
-                          if (value == null || value.trim().isEmpty) {
-                            return 'Informe o valor.';
-                          }
-                          final parsed = DecimalFormatter.parseDecimal(value);
-                          if (parsed == null || parsed <= 0) {
-                            return 'Valor inválido.';
-                          }
-                          return null;
-                        },
+                        validator: (v) => v == null || v.isEmpty || v == '0,00' ? 'Insira o valor' : null,
+                        onChanged: (_) => setState(() {}), // Força a atualização do card de resumo
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      flex: 1,
+                      child: TextFormField(
+                        controller: _quantidadeController,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                        decoration: const InputDecoration(
+                          labelText: 'Qtd.',
+                          prefixIcon: Icon(Icons.tag),
+                        ),
+                        validator: (v) => v == null || v.isEmpty || int.tryParse(v) == 0 ? 'Mín. 1' : null,
+                        onChanged: (_) => setState(() {}), // Força a atualização do card de resumo
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 16),
 
-                // Campo Juros Simples (Opcional)
                 TextFormField(
                   controller: _jurosController,
                   keyboardType: TextInputType.number,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.digitsOnly,
-                    CurrencyInputFormatter(),
-                  ],
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   decoration: const InputDecoration(
-                    labelText: 'Juros Simples (%) - Opcional',
-                    helperText: 'Deixe em branco ou 0 para sem juros',
-                    prefixIcon: Icon(Icons.percent_rounded),
-                    hintText: '0,00',
+                    labelText: 'Juros Simples (%)',
+                    prefixIcon: Icon(Icons.trending_up),
+                    suffixText: '%',
                   ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return null; // Opcional
-                    }
-                    final parsed = DecimalFormatter.parseDecimal(value);
-                    if (parsed != null && (parsed < 0 || parsed > 100)) {
-                      return 'Juros devem estar entre 0 e 100%.';
-                    }
-                    return null;
-                  },
-                  onChanged: (value) {
-                    // Atualizar preview de valor com juros em tempo real
-                    setState(() {});
-                  },
+                  onChanged: (_) => setState(() {}), // Força a atualização do card de resumo
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 24),
 
-                // Preview: Valor com Juros
-                if (_valorController.text.isNotEmpty && _jurosController.text.isNotEmpty)
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.primary.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Builder(
-                      builder: (context) {
-                        try {
-                          final valor = DecimalFormatter.parseDecimal(_valorController.text) ?? 0;
-                          final juros = DecimalFormatter.parseDecimal(_jurosController.text) ?? 0;
-                          final valorComJuros = valor * (1 + (juros / 100));
-                          
-                          return juros > 0
-                              ? Text(
-                                  '${DecimalFormatter.formatCurrency(valor)} + ${juros.toStringAsFixed(2)}% = ${DecimalFormatter.formatCurrency(valorComJuros)}',
-                                  style: theme.textTheme.bodyMedium?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    color: theme.colorScheme.primary,
-                                  ),
-                                )
-                              : const SizedBox.shrink();
-                        } catch (_) {
-                          return const SizedBox.shrink();
+                Text(
+                  'Parcelamento',
+                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: List.generate(4, (index) {
+                    int parcela = index + 1;
+                    bool selecionado = _numeroParcelas == parcela;
+                    return ChoiceChip(
+                      label: Text('${parcela}x'),
+                      selected: selecionado,
+                      onSelected: (selected) {
+                        if (selected) {
+                          setState(() {
+                            _numeroParcelas = parcela;
+                          });
                         }
                       },
-                    ),
-                  )
-                else
-                  const SizedBox(height: 8),
-                const SizedBox(height: 20),
+                    );
+                  }),
+                ),
+                const SizedBox(height: 24),
 
-                // Campo Parcelas
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                // Card Dinâmico de Resumo de Valores
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: theme.cardColor,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: theme.dividerColor),
+                  ),
+                  child: Column(
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            'Dividir em Parcelas',
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
-                          ),
-                          const SizedBox(height: 8),
-                          DropdownButton<int>(
-                            isExpanded: true,
-                            value: _numeroParcelas,
-                            items: List.generate(12, (i) => i + 1)
-                                .map((parcelas) => DropdownMenuItem(
-                                      value: parcelas,
-                                      child: Text('$parcelas ${parcelas == 1 ? 'parcela' : 'parcelas'}'),
-                                    ))
-                                .toList(),
-                            onChanged: (value) {
-                              if (value != null) {
-                                setState(() => _numeroParcelas = value);
-                              }
-                            },
+                          const Text('Subtotal:', style: TextStyle(color: Colors.grey)),
+                          Text(
+                            DecimalFormatter.formatCurrency(subtotal),
+                            style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
                         ],
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-
-                // Preview: Divisão de Parcelas
-                if (_numeroParcelas > 1 && _valorController.text.isNotEmpty)
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.blue.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Builder(
-                      builder: (context) {
-                        try {
-                          final valorTotal = DecimalFormatter.parseDecimal(_valorController.text) ?? 0;
-                          final percentualJuros = DecimalFormatter.parseDecimal(_jurosController.text) ?? 0;
-                          final valorComJuros = percentualJuros > 0
-                              ? valorTotal * (1 + (percentualJuros / 100))
-                              : valorTotal;
-
-                          // Calcular parcelas
-                          final valorBase = (valorComJuros ~/ _numeroParcelas).toDouble();
-                          final resto = valorComJuros - (valorBase * _numeroParcelas);
-                          final parcelas = List<double>.filled(_numeroParcelas, valorBase);
-                          parcelas[0] += resto; // Primeira parcela leva a dízima
-
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                      if (jurosPct > 0) ...[
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text('Juros ($jurosPct%):', style: const TextStyle(color: Colors.orange)),
+                            Text(
+                              '+ ${DecimalFormatter.formatCurrency(jurosCalculado)}',
+                              style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.bold),
+                            ),
+                          ],
+                        ),
+                      ],
+                      const Divider(height: 24),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            _numeroParcelas > 1 ? 'Total (${_numeroParcelas}x):' : 'Total:',
+                            style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                          ),
+                          Text(
+                            DecimalFormatter.formatCurrency(totalComJuros),
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: theme.colorScheme.error,
+                            ),
+                          ),
+                        ],
+                      ),
+                      // Linha de Crédito Utilizado (Novo)
+                      if (_usarCredito && creditoASerUsado > 0) ...[
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Crédito Utilizado:',
+                              style: TextStyle(color: Colors.green.shade700, fontWeight: FontWeight.w600),
+                            ),
+                            Text(
+                              '- ${DecimalFormatter.formatCurrency(creditoASerUsado)}',
+                              style: TextStyle(
+                                color: Colors.green.shade700,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                      // Linha de Saldo Final após Crédito (Novo)
+                      if (_usarCredito && creditoASerUsado > 0) ...[
+                        const SizedBox(height: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+                          decoration: BoxDecoration(
+                            color: Colors.green.withAlpha((0.05 * 255).round()),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
-                                'Divisão de ${_numeroParcelas} parcelas:',
+                                'Saldo após Crédito:',
                                 style: TextStyle(
+                                  color: Colors.green.shade700,
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.blue.shade700,
                                   fontSize: 13,
                                 ),
                               ),
-                              const SizedBox(height: 8),
-                              ...List.generate(
-                                _numeroParcelas,
-                                (i) {
-                                  final dataVenc = _dataVencimento.add(Duration(days: 30 * i));
-                                  final formatadorData = DateFormat('dd/MM/yyyy');
-                                  return Padding(
-                                    padding: const EdgeInsets.symmetric(vertical: 4),
-                                    child: Text(
-                                      'Parcela ${i + 1}: ${DecimalFormatter.formatCurrency(parcelas[i])} - Venc. ${formatadorData.format(dataVenc)}',
-                                      style: const TextStyle(fontSize: 12),
-                                    ),
-                                  );
-                                },
+                              Text(
+                                saldoFinalAposCrédito > 0
+                                    ? DecimalFormatter.formatCurrency(saldoFinalAposCrédito)
+                                    : '✓ QUITADO',
+                                style: TextStyle(
+                                  color: saldoFinalAposCrédito > 0 ? Colors.orange : Colors.green,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
+                                ),
                               ),
                             ],
-                          );
-                        } catch (_) {
-                          return const SizedBox.shrink();
-                        }
-                      },
-                    ),
-                  )
-                else
-                  const SizedBox(height: 8),
-                const SizedBox(height: 20),
+                          ),
+                        ),
+                      ],
+                      if (_numeroParcelas > 1) ...[
+                        const SizedBox(height: 4),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text('Valor por Parcela:', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                            Text(
+                              DecimalFormatter.formatCurrency(totalComJuros / _numeroParcelas),
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: theme.colorScheme.primary),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
 
-                // Campo Data de Vencimento
+                // Seleção da Data de Vencimento
                 InkWell(
-                  onTap: _selecionarData,
-                  borderRadius: BorderRadius.circular(12),
+                  onTap: () async {
+                    final data = await showDatePicker(
+                      context: context,
+                      initialDate: _dataVencimento,
+                      firstDate: DateTime.now(),
+                      lastDate: DateTime.now().add(const Duration(days: 365)),
+                    );
+                    if (data != null) {
+                      setState(() {
+                        _dataVencimento = data;
+                      });
+                    }
+                  },
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+                    padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
                     decoration: BoxDecoration(
-                      color: theme.colorScheme.surface,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFF334155)),
+                      border: Border.all(color: theme.dividerColor),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -511,7 +672,6 @@ class _RegistrarVendaScreenState extends ConsumerState<RegistrarVendaScreen> {
                 ),
                 const SizedBox(height: 40),
 
-                // Botão de Envio
                 ElevatedButton(
                   onPressed: _salvando ? null : _submeter,
                   child: _salvando

@@ -1,0 +1,78 @@
+Resolving dependencies...
+Downloading packages...
+  code_assets 1.0.0 (1.1.0 available)
+  flutter_dotenv 5.2.1 (6.0.1 available)
+  flutter_riverpod 2.6.1 (3.3.1 available)
+  hooks 1.0.3 (2.0.0 available)
+  intl 0.19.0 (0.20.2 available)
+  matcher 0.12.19 (0.12.20 available)
+  meta 1.17.0 (1.18.2 available)
+  native_toolchain_c 0.17.6 (0.19.0 available)
+  objective_c 9.3.0 (9.4.1 available)
+  riverpod 2.6.1 (3.2.1 available)
+  test_api 0.7.10 (0.7.12 available)
+  vector_math 2.2.0 (2.3.0 available)
+Got dependencies!
+12 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+Analyzing credito_local...                                      
+
+warning - Unused import: 'package:flutter/services.dart' - lib\main.dart:2:8 - unused_import
+   info - Unnecessary use of multiple underscores - lib\src\app.dart:152:18 - unnecessary_underscores
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\src\app.dart:210:56 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\src\app.dart:239:57 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\src\app.dart:253:46 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\src\app.dart:343:43 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\src\app.dart:384:40 - deprecated_member_use
+   info - Unnecessary use of multiple underscores - lib\src\app.dart:395:22 - unnecessary_underscores
+   info - Parameter 'message' could be a super parameter - lib\src\core\exceptions\app_exception.dart:22:3 - use_super_parameters
+   info - Parameter 'message' could be a super parameter - lib\src\core\exceptions\app_exception.dart:27:3 - use_super_parameters
+   info - Parameter 'message' could be a super parameter - lib\src\core\exceptions\app_exception.dart:32:3 - use_super_parameters
+   info - Parameter 'message' could be a super parameter - lib\src\core\exceptions\app_exception.dart:37:3 - use_super_parameters
+   info - Parameter 'message' could be a super parameter - lib\src\core\exceptions\app_exception.dart:42:3 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\src\features\auth\presentation\login_screen.dart:218:43 - deprecated_member_use
+   info - Don't invoke 'print' in production code - lib\src\features\clientes\presentation\clientes_controller.dart:67:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\src\features\clientes\presentation\clientes_controller.dart:82:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\src\features\clientes\presentation\clientes_controller.dart:116:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\src\features\clientes\presentation\clientes_controller.dart:124:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\src\features\clientes\presentation\clientes_controller.dart:129:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\src\features\clientes\presentation\clientes_controller.dart:137:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\src\features\clientes\presentation\clientes_controller.dart:142:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\src\features\clientes\presentation\clientes_controller.dart:150:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\src\features\clientes\presentation\clientes_controller.dart:155:7 - avoid_print
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\src\features\clientes\presentation\clientes_list_screen.dart:237:64 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\src\features\clientes\presentation\clientes_list_screen.dart:343:69 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\src\features\clientes\presentation\clientes_list_screen.dart:344:71 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\src\features\clientes\presentation\clientes_list_screen.dart:348:71 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\src\features\clientes\presentation\clientes_list_screen.dart:349:73 - deprecated_member_use
+   info - Don't invoke 'print' in production code - lib\src\features\pagamentos\data\pagamento_repository.dart:21:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\src\features\pagamentos\data\pagamento_repository.dart:31:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\src\features\pagamentos\data\pagamento_repository.dart:32:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\src\features\pagamentos\data\pagamento_repository.dart:36:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\src\features\pagamentos\data\pagamento_repository.dart:39:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\src\features\pagamentos\data\pagamento_repository.dart:40:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\src\features\pagamentos\data\pagamento_repository.dart:57:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\src\features\pagamentos\presentation\pagamentos_controller.dart:27:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\src\features\pagamentos\presentation\pagamentos_controller.dart:28:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\src\features\pagamentos\presentation\pagamentos_controller.dart:35:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\src\features\pagamentos\presentation\pagamentos_controller.dart:49:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\src\features\pagamentos\presentation\pagamentos_controller.dart:50:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\src\features\pagamentos\presentation\pagamentos_controller.dart:51:7 - avoid_print
+warning - Unused import: '../../../core/formatters/currency_input_formatter.dart' - lib\src\features\pagamentos\presentation\recuperar_pagamento_dialog.dart:9:8 - unused_import
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\src\features\pagamentos\presentation\recuperar_pagamento_dialog.dart:221:44 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\src\features\pagamentos\presentation\recuperar_pagamento_dialog.dart:341:41 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\src\features\pagamentos\presentation\recuperar_pagamento_dialog.dart:398:38 - deprecated_member_use
+warning - Unused import: '../../pagamentos/presentation/pagamentos_controller.dart' - lib\src\features\vendas\presentation\cliente_detalhe_screen.dart:7:8 - unused_import
+warning - The declaration '_exibirDialogSucessoCascata' isn't referenced - lib\src\features\vendas\presentation\cliente_detalhe_screen.dart:52:8 - unused_element
+   info - Unnecessary use of 'toList' in a spread - lib\src\features\vendas\presentation\cliente_detalhe_screen.dart:187:20 - unnecessary_to_list_in_spreads
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\src\features\vendas\presentation\cliente_detalhe_screen.dart:278:60 - deprecated_member_use
+   info - Unnecessary use of multiple underscores - lib\src\features\vendas\presentation\cliente_detalhe_screen.dart:303:32 - unnecessary_underscores
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\src\features\vendas\presentation\cliente_detalhe_screen.dart:307:56 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\src\features\vendas\presentation\cliente_detalhe_screen.dart:342:53 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\src\features\vendas\presentation\cliente_detalhe_screen.dart:363:53 - deprecated_member_use
+   info - Unnecessary use of multiple underscores - lib\src\features\vendas\presentation\cliente_detalhe_screen.dart:413:38 - unnecessary_underscores
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\src\features\vendas\presentation\cliente_detalhe_screen.dart:481:64 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\src\features\vendas\presentation\cliente_detalhe_screen.dart:627:20 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\src\features\vendas\presentation\cliente_detalhe_screen.dart:629:39 - deprecated_member_use
+
+57 issues found. (ran in 2.5s)

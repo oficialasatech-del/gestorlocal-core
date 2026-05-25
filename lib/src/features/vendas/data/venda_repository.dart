@@ -38,6 +38,36 @@ class VendaRepository {
       throw Exception('Erro ao registrar venda no Supabase: $e');
     }
   }
+
+  /// Registra uma nova venda aplicando crédito do cliente se desejado.
+  /// 
+  /// Recebe os dados calculados pela SP usar_credito_na_venda e cria a venda
+  /// com saldo_devedor ajustado e creditoUtilizado registrado.
+  Future<Venda> registrarVendaComCredito({
+    required Venda venda,
+    required double saldoDevedorFinal,
+    required double creditoUtilizado,
+    required String statusVenda,
+  }) async {
+    try {
+      // Ajustar a venda com os valores calculados
+      final vendaAjustada = venda.copyWith(
+        saldoDevedor: saldoDevedorFinal,
+        creditoUtilizado: creditoUtilizado,
+        status: statusVenda == 'paga' ? StatusVenda.paga : StatusVenda.aberta,
+      );
+
+      final response = await _supabase
+          .from('vendas')
+          .insert(vendaAjustada.toJson())
+          .select()
+          .single();
+
+      return Venda.fromJson(response);
+    } catch (e) {
+      throw Exception('Erro ao registrar venda com crédito no Supabase: $e');
+    }
+  }
 }
 
 /// Provedor Riverpod para a instância do VendaRepository.
