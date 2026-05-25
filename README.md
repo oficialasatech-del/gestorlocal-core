@@ -20,3 +20,4 @@ View your app in AI Studio: https://ai.studio/apps/b5b0851b-8500-482a-9031-f97c5
 5. Remove this line from the app's `build.gradle.kts` file: `signingConfig = signingConfigs.getByName("debugConfig")`
 6. Run the app on an emulator or physical device
 "# gestorlocal-core" 
+"# gestorlocal-core" 
