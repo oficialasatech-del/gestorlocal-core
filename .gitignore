@@ -1,0 +1,115 @@
+## Flutter-specific
+*.iml
+.gradle
+.kotlin
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+pubspec.lock
+build/
+ios/Pods/
+ios/Podfile.lock
+android/.gradle/
+android/app/debug/
+android/app/profile/
+android/app/release/
+
+## IDE
+/.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+
+## Environment & Local
+/local.properties
+.env
+.env.*.local
+debug.keystore
+
+## Build artifacts
+/build
+/captures
+.externalNativeBuild
+.cxx
+
+## Android specific
+android/local.properties
+android/app/build/
+android/app/release/app-release.apk
+android/app/debug/app-debug.apk
+
+## iOS specific
+ios/.symlinks/
+ios/.generated.xcconfig
+ios/Flutter/Generated.xcconfig
+ios/Flutter/flutter_export_environment.sh
+ios/Flutter/ephemeral/
+ios/Flutter/app.flx
+ios/Flutter/app.zip
+ios/Flutter/flutter_assets/
+ios/Flutter/Flutter.framework
+ios/Flutter/Flutter.podspec
+*.pbxuser
+*.mode1v3
+*.mode2v3
+*.moved-aside
+*.perspectivev3
+*.xcworkspace/xcuserdata
+Pods/
+
+## Web
+web/app.*.js
+web/app.*.js.deps
+web/app.*.js.info.json
+web/app.*.map.json
+
+## Sensitive files
+*.p8
+*.p12
+*.pfx
+*.jks
+*.keystore
+key.properties
+google-services.json
+GoogleService-Info.plist
+*.pem
+*.key
+*.crt
+*.cer
+
+## Generated files
+*.g.dart
+*.config.dart
+*.chopper.dart
+*.freezed.dart
+*.mockito.dart
+
+## IDE Specific
+.idea/
+.vscode/launch.json
+.vscode/settings.json
+
+## Coverage & Testing
+coverage/
+.nyc_output/
+test/fixtures/output/
+
+## Temporary & Backup files
+*.tmp
+*.temp
+*.bak
+~*
+*.orig
+
+## OS
+Thumbs.db
+.directory
+.Trash*
+
+## Misc
+.history
+migrate_working_dir/
+

@@ -1,0 +1,115 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../data/auth_repository.dart';
+import '../../../core/providers/supabase_provider.dart';
+
+/// StateNotifier que gerencia o estado de autenticação da aplicação
+/// Expõe métodos para login, signup e logout
+class AuthController extends StateNotifier<AsyncValue<User?>> {
+  final AuthRepository _repository;
+
+  AuthController(this._repository) : super(const AsyncValue.loading()) {
+    _initializeAuth();
+  }
+
+  /// Inicializa o estado de autenticação ao criar o controller
+  /// Ouve mudanças no estado de autenticação em tempo real
+  void _initializeAuth() {
+    _repository.onAuthStateChanged().listen((authState) {
+      final user = authState.session?.user;
+      state = AsyncValue.data(user);
+    }, onError: (error, stackTrace) {
+      state = AsyncValue.error(error, stackTrace);
+    });
+  }
+
+  /// Faz login com email e senha
+  /// Atualiza o estado com o usuário autenticado ou erro
+  Future<bool> login({
+    required String email,
+    required String password,
+  }) async {
+    state = const AsyncValue.loading();
+    try {
+      await _repository.login(email: email, password: password);
+      // O estado será atualizado automaticamente pelo listener
+      return true;
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+      return false;
+    }
+  }
+
+  /// Cria nova conta (registra comerciante)
+  /// Retorna true se bem-sucedido, false caso contrário
+  Future<bool> signup({
+    required String email,
+    required String password,
+  }) async {
+    state = const AsyncValue.loading();
+    try {
+      await _repository.signup(email: email, password: password);
+      // O estado será atualizado automaticamente pelo listener
+      return true;
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+      return false;
+    }
+  }
+
+  /// Faz logout do usuário atual
+  Future<void> logout() async {
+    try {
+      await _repository.logout();
+      state = const AsyncValue.data(null);
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+    }
+  }
+
+  /// Verifica se há um usuário autenticado
+  bool get isAuthenticated {
+    return state.maybeWhen(
+      data: (user) => user != null,
+      orElse: () => false,
+    );
+  }
+
+  /// Retorna o usuário atual (ou null se não autenticado)
+  User? get currentUser {
+    return state.maybeWhen(
+      data: (user) => user,
+      orElse: () => null,
+    );
+  }
+
+  /// Retorna o ID do usuário atual (ou null se não autenticado)
+  String? get currentUserId {
+    return currentUser?.id;
+  }
+}
+
+/// Provedor do AuthController
+/// Gerencia o ciclo de vida e injeção de dependência
+final authControllerProvider =
+    StateNotifierProvider<AuthController, AsyncValue<User?>>((ref) {
+  final supabase = ref.watch(supabaseClientProvider);
+  final repository = AuthRepository(supabase);
+  return AuthController(repository);
+});
+
+/// Provedor conveniente para verificar se está autenticado
+final isAuthenticatedProvider = Provider<bool>((ref) {
+  return ref.watch(authControllerProvider).maybeWhen(
+        data: (user) => user != null,
+        orElse: () => false,
+      );
+});
+
+/// Provedor conveniente para obter o usuário atual
+final currentUserProvider = Provider<User?>((ref) {
+  return ref.watch(authControllerProvider).maybeWhen(
+        data: (user) => user,
+        orElse: () => null,
+      );
+});

@@ -1,0 +1,6 @@
+{
+  "name": "Caderninho",
+  "description": "A digital financial credit ledger matching exactly the physical notebook system with beautiful, high-contrast cascading debt abating widgets.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

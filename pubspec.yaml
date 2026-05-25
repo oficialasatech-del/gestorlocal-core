@@ -1,0 +1,38 @@
+name: credito_local
+description: "Aplicativo móvel focado em resolver o problema do caderninho de fiado para microcomerciantes locais."
+publish_to: "none"
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.11.5
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Reatividade e Gerenciamento de Estado
+  flutter_riverpod: ^2.6.1
+
+  # Banco de Dados & Auth
+  supabase_flutter: ^2.8.3
+
+  # Variáveis de Ambiente
+  flutter_dotenv: ^5.1.0
+
+  # Utilitários
+  uuid: ^4.5.1
+  intl: ^0.19.0
+  cupertino_icons: ^1.0.8
+  url_launcher: ^6.3.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - .env
+    - .env.example

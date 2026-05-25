@@ -1,0 +1,137 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../core/providers/supabase_provider.dart';
+import '../domain/cliente.dart';
+
+/// Repositório que gerencia as operações de dados de Clientes no Supabase.
+class ClienteRepository {
+  final SupabaseClient _supabase;
+
+  ClienteRepository(this._supabase);
+
+  /// Retorna todos os clientes cadastrados.
+  /// 
+  /// Utiliza a junção do Supabase para trazer também as vendas ativas
+  /// e calcular o saldo devedor de cada cliente dinamicamente no Flutter.
+  Future<List<Map<String, dynamic>>> listarClientesComSaldo() async {
+    try {
+      final response = await _supabase
+          .from('clientes')
+          .select('*, vendas(saldo_devedor, data_vencimento)')
+          .eq('status', 'ativo')
+          .order('nome', ascending: true);
+
+      return List<Map<String, dynamic>>.from(response as List);
+    } catch (e) {
+      throw Exception('Erro ao buscar clientes no Supabase: $e');
+    }
+  }
+
+  /// Salva um novo cliente na tabela do Supabase.
+  Future<Cliente> cadastrarCliente(Cliente cliente) async {
+    try {
+      final response = await _supabase
+          .from('clientes')
+          .insert(cliente.toJson())
+          .select()
+          .single();
+
+      return Cliente.fromJson(response);
+    } catch (e) {
+      throw Exception('Erro ao cadastrar cliente no Supabase: $e');
+    }
+  }
+
+  /// Atualiza um cliente existente.
+  Future<Cliente> atualizarCliente(Cliente cliente) async {
+    try {
+      final response = await _supabase
+          .from('clientes')
+          .update({
+            'nome': cliente.nome,
+            'telefone': cliente.telefone,
+            'status': cliente.status,
+            'updated_at': DateTime.now().toIso8601String(),
+          })
+          .eq('id', cliente.id)
+          .select()
+          .single();
+
+      return Cliente.fromJson(response);
+    } catch (e) {
+      throw Exception('Erro ao atualizar cliente no Supabase: $e');
+    }
+  }
+
+  /// Deleta um cliente permanentemente (hard delete).
+  Future<void> deletarClientePermanentemente(String clienteId) async {
+    try {
+      await _supabase
+          .from('clientes')
+          .delete()
+          .eq('id', clienteId);
+    } catch (e) {
+      throw Exception('Erro ao deletar cliente no Supabase: $e');
+    }
+  }
+
+  /// Arquiva um cliente (soft delete) mantendo o histórico.
+  Future<Cliente> arquivarCliente(String clienteId) async {
+    try {
+      final response = await _supabase
+          .from('clientes')
+          .update({
+            'status': 'arquivado',
+            'deleted_at': DateTime.now().toIso8601String(),
+            'updated_at': DateTime.now().toIso8601String(),
+          })
+          .eq('id', clienteId)
+          .select()
+          .single();
+
+      return Cliente.fromJson(response);
+    } catch (e) {
+      throw Exception('Erro ao arquivar cliente no Supabase: $e');
+    }
+  }
+
+  /// Recupera um cliente arquivado.
+  Future<Cliente> recuperarClienteArquivado(String clienteId) async {
+    try {
+      final response = await _supabase
+          .from('clientes')
+          .update({
+            'status': 'ativo',
+            'deleted_at': null,
+            'updated_at': DateTime.now().toIso8601String(),
+          })
+          .eq('id', clienteId)
+          .select()
+          .single();
+
+      return Cliente.fromJson(response);
+    } catch (e) {
+      throw Exception('Erro ao recuperar cliente no Supabase: $e');
+    }
+  }
+
+  /// Lista todos os clientes, incluindo arquivados.
+  Future<List<Cliente>> listarTodosClientes() async {
+    try {
+      final response = await _supabase
+          .from('clientes')
+          .select()
+          .order('nome', ascending: true);
+
+      return (response as List).map((json) => Cliente.fromJson(json)).toList();
+    } catch (e) {
+      throw Exception('Erro ao buscar todos os clientes: $e');
+    }
+  }
+}
+
+/// Provedor Riverpod para a instância do ClienteRepository.
+final clienteRepositoryProvider = Provider<ClienteRepository>((ref) {
+  final supabase = ref.watch(supabaseClientProvider);
+  return ClienteRepository(supabase);
+});

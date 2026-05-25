@@ -1,0 +1,47 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../core/providers/supabase_provider.dart';
+import '../domain/venda.dart';
+
+/// Repositório que gerencia as operações de dados de Vendas no Supabase.
+class VendaRepository {
+  final SupabaseClient _supabase;
+
+  VendaRepository(this._supabase);
+
+  /// Lista todas as vendas associadas a um determinado [clienteId] ordenadas de forma cronológica.
+  Future<List<Venda>> listarVendasDoCliente(String clienteId) async {
+    try {
+      final response = await _supabase
+          .from('vendas')
+          .select()
+          .eq('cliente_id', clienteId)
+          .order('created_at', ascending: false); // Mais recentes primeiro na lista
+
+      return (response as List).map((json) => Venda.fromJson(json)).toList();
+    } catch (e) {
+      throw Exception('Erro ao buscar vendas do cliente no Supabase: $e');
+    }
+  }
+
+  /// Registra uma nova venda (fiada ou à vista) para um cliente.
+  Future<Venda> registrarVenda(Venda venda) async {
+    try {
+      final response = await _supabase
+          .from('vendas')
+          .insert(venda.toJson())
+          .select()
+          .single();
+
+      return Venda.fromJson(response);
+    } catch (e) {
+      throw Exception('Erro ao registrar venda no Supabase: $e');
+    }
+  }
+}
+
+/// Provedor Riverpod para a instância do VendaRepository.
+final vendaRepositoryProvider = Provider<VendaRepository>((ref) {
+  final supabase = ref.watch(supabaseClientProvider);
+  return VendaRepository(supabase);
+});
