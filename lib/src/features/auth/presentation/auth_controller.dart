@@ -13,8 +13,10 @@ class AuthController extends StateNotifier<AsyncValue<User?>> {
   }
 
   /// Inicializa o estado de autenticação ao criar o controller
-  /// Ouve mudanças no estado de autenticação em tempo real
+  /// Define a sessão atual e ouve mudanças no estado de autenticação em tempo real
   void _initializeAuth() {
+    state = AsyncValue.data(_repository.getCurrentUser());
+
     _repository.onAuthStateChanged().listen((authState) {
       final user = authState.session?.user;
       state = AsyncValue.data(user);
@@ -31,8 +33,8 @@ class AuthController extends StateNotifier<AsyncValue<User?>> {
   }) async {
     state = const AsyncValue.loading();
     try {
-      await _repository.login(email: email, password: password);
-      // O estado será atualizado automaticamente pelo listener
+      final user = await _repository.login(email: email, password: password);
+      state = AsyncValue.data(user);
       return true;
     } catch (e, st) {
       state = AsyncValue.error(e, st);
@@ -48,8 +50,8 @@ class AuthController extends StateNotifier<AsyncValue<User?>> {
   }) async {
     state = const AsyncValue.loading();
     try {
-      await _repository.signup(email: email, password: password);
-      // O estado será atualizado automaticamente pelo listener
+      final user = await _repository.signup(email: email, password: password);
+      state = AsyncValue.data(user);
       return true;
     } catch (e, st) {
       state = AsyncValue.error(e, st);

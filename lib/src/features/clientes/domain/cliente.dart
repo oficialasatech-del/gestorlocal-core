@@ -32,10 +32,10 @@ class Cliente {
   /// Converte um JSON do Supabase para o Model de Cliente.
   factory Cliente.fromJson(Map<String, dynamic> json) {
     return Cliente(
-      id: json['id'] as String,
-      userId: json['user_id'] as String,
-      nome: json['nome'] as String,
-      telefone: json['telefone'] as String,
+      id: (json['id'] as String?) ?? '',
+      userId: (json['user_id'] as String?) ?? '',
+      nome: (json['nome'] as String?) ?? '',
+      telefone: (json['telefone'] as String?) ?? '',
       telefoneAlternativo: json['telefone_secundario'] as String?,
       email: json['email'] as String?,
       endereco: json['endereco'] as String?,

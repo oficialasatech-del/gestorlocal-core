@@ -82,7 +82,6 @@ class _RegistrarVendaScreenState extends ConsumerState<RegistrarVendaScreen> {
           creditoUtilizado = (resultadoCredito['credito_utilizado'] as num).toDouble();
           statusVenda = resultadoCredito['status_venda'] as String;
         } catch (e) {
-          print('[ERROR] Erro ao calcular crédito: $e');
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text('Erro ao processar crédito: $e')),
@@ -183,7 +182,6 @@ class _RegistrarVendaScreenState extends ConsumerState<RegistrarVendaScreen> {
         }
       }
     } catch (e) {
-      print('[ERROR] Erro geral ao submeter: $e');
       if (mounted) {
         setState(() => _salvando = false);
         ScaffoldMessenger.of(context).showSnackBar(
@@ -262,13 +260,13 @@ class _RegistrarVendaScreenState extends ConsumerState<RegistrarVendaScreen> {
 
     // Cálculo do saldo após usar crédito
     double creditoASerUsado = 0.0;
-    double saldoFinalAposCrédito = totalComJuros;
+    double saldoFinalAposCredito = totalComJuros;
     
     if (_usarCredito && saldoCreditoDisponivel > 0) {
       creditoASerUsado = saldoCreditoDisponivel >= totalComJuros 
           ? totalComJuros 
           : saldoCreditoDisponivel;
-      saldoFinalAposCrédito = totalComJuros - creditoASerUsado;
+      saldoFinalAposCredito = totalComJuros - creditoASerUsado;
     }
 
     return Scaffold(
@@ -597,11 +595,11 @@ class _RegistrarVendaScreenState extends ConsumerState<RegistrarVendaScreen> {
                                 ),
                               ),
                               Text(
-                                saldoFinalAposCrédito > 0
-                                    ? DecimalFormatter.formatCurrency(saldoFinalAposCrédito)
+                                saldoFinalAposCredito > 0
+                                    ? DecimalFormatter.formatCurrency(saldoFinalAposCredito)
                                     : '✓ QUITADO',
                                 style: TextStyle(
-                                  color: saldoFinalAposCrédito > 0 ? Colors.orange : Colors.green,
+                                  color: saldoFinalAposCredito > 0 ? Colors.orange : Colors.green,
                                   fontWeight: FontWeight.bold,
                                   fontSize: 13,
                                 ),

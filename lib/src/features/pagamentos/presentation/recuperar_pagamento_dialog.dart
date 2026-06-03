@@ -6,7 +6,6 @@ import 'package:url_launcher/url_launcher.dart';
 import 'pagamentos_controller.dart';
 import '../../vendas/domain/venda.dart';
 import '../../../core/utils/decimal_formatter.dart';
-import '../../../core/formatters/currency_input_formatter.dart';
 import '../../../core/utils/whatsapp_utils.dart';
 
 typedef VendaModel = Venda;
@@ -36,7 +35,7 @@ class _RecuperarPagamentoDialogState
     extends ConsumerState<RecuperarPagamentoDialog> {
   final _controladorValor = TextEditingController();
   bool _processando = false;
-  bool _confirmandoResumo = false; 
+  bool _confirmandoResumo = false;
   Map<String, dynamic>? _resultadoAmortizacao;
 
   @override
@@ -59,13 +58,6 @@ class _RecuperarPagamentoDialogState
       return;
     }
 
-    if (valor > widget.saldoTotal) {
-      _mostrarErro(
-        'Valor acima do saldo devedor (${DecimalFormatter.formatCurrency(widget.saldoTotal)})',
-      );
-      return;
-    }
-
     setState(() {
       _confirmandoResumo = true;
     });
@@ -78,12 +70,9 @@ class _RecuperarPagamentoDialogState
     setState(() => _processando = true);
 
     try {
-      final resultado =
-          await ref.read(pagamentosControllerProvider.notifier)
-              .registrarPagamentoCascata(
-            clienteId: widget.clienteId,
-            valor: valor,
-          );
+      final resultado = await ref
+          .read(pagamentosControllerProvider.notifier)
+          .registrarPagamentoCascata(clienteId: widget.clienteId, valor: valor);
 
       if (resultado != null) {
         setState(() {
@@ -117,20 +106,43 @@ class _RecuperarPagamentoDialogState
     );
   }
 
+  double _valorResultado(String chave, {List<String> alternativas = const []}) {
+    for (final nome in [chave, ...alternativas]) {
+      final valor = double.tryParse(
+        _resultadoAmortizacao?[nome]?.toString() ?? '',
+      );
+      if (valor != null) return valor;
+    }
+    return 0.0;
+  }
+
   Future<void> _enviarReciboWhatsApp() async {
     try {
-      final valorTotalAmortizado = double.tryParse(_resultadoAmortizacao?['valor_pago']?.toString() ?? '0') ?? 0.0;
-      
-      double saldoAnterior = widget.saldoTotal;
-      double saldoAtual = saldoAnterior - valorTotalAmortizado;
+      final valorPago = _valorResultado('valor_pago');
+      final valorAmortizado = _valorResultado(
+        'saldo_vendas_amortizado',
+        alternativas: ['valor_amortizado'],
+      );
+      final creditoGerado = _valorResultado(
+        'credito_gerado',
+        alternativas: ['saldo_troco_credito'],
+      );
+
+      final saldoAnterior = widget.saldoTotal;
+      final saldoAtual = (saldoAnterior - valorAmortizado).clamp(
+        0.0,
+        double.infinity,
+      );
 
       final mensagem = WhatsAppUtils.formatarMensagemReciboPagamento(
         comercianteNome: 'Crédito Local',
         clienteNome: widget.clienteNome,
-        valorPago: valorTotalAmortizado,
+        valorPago: valorPago,
         dataPagamento: DateTime.now(),
         saldoAnterior: saldoAnterior,
-        saldoAtual: saldoAtual.isNegative ? 0 : saldoAtual,
+        saldoAtual: saldoAtual,
+        valorAmortizado: valorAmortizado,
+        creditoGerado: creditoGerado,
       );
 
       final url = WhatsAppUtils.gerarUrlWhatsApp(
@@ -153,7 +165,7 @@ class _RecuperarPagamentoDialogState
     String apenasNumeros = value.replaceAll(RegExp(r'[^0-9]'), '');
     if (apenasNumeros.isEmpty) apenasNumeros = '0';
     double valorNumerico = double.parse(apenasNumeros) / 100;
-    
+
     String novoTextoFormatado = NumberFormat.currency(
       locale: 'pt_BR',
       symbol: '',
@@ -201,16 +213,16 @@ class _RecuperarPagamentoDialogState
       children: [
         Text(
           titulo,
-          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.bold,
-          ),
+          style: Theme.of(
+            context,
+          ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
         Text(
           widget.clienteNome,
-          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-            color: Colors.cyan[300],
-          ),
+          style: Theme.of(
+            context,
+          ).textTheme.bodyLarge?.copyWith(color: Colors.cyan[300]),
         ),
         if (_resultadoAmortizacao == null && !_confirmandoResumo) ...[
           const SizedBox(height: 16),
@@ -218,7 +230,7 @@ class _RecuperarPagamentoDialogState
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
-              color: Colors.green.shade900.withOpacity(0.3),
+              color: Colors.green.shade900.withValues(alpha: 0.3),
               border: Border.all(color: Colors.green.shade700),
               borderRadius: BorderRadius.circular(8),
             ),
@@ -256,16 +268,12 @@ class _RecuperarPagamentoDialogState
         TextField(
           controller: _controladorValor,
           keyboardType: TextInputType.number,
-          inputFormatters: [
-            FilteringTextInputFormatter.digitsOnly,
-          ],
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
           enabled: !_processando,
           decoration: InputDecoration(
             hintText: '0,00',
             prefixText: 'R\$ ',
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
           ),
           onChanged: (value) {
             _aplicarMascaraMonetaria(value);
@@ -292,7 +300,10 @@ class _RecuperarPagamentoDialogState
             child: Column(
               children: widget.vendasAbertas.map((venda) {
                 return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -331,14 +342,18 @@ class _RecuperarPagamentoDialogState
   }
 
   Widget _buildTelaResumo() {
-    final valor = DecimalFormatter.parseDecimal(_controladorValor.text.trim()) ?? 0.0;
-    final novoSaldoEstimado = widget.saldoTotal - valor; // CORRIGIDO AQUI
+    final valor =
+        DecimalFormatter.parseDecimal(_controladorValor.text.trim()) ?? 0.0;
+    final novoSaldoEstimado = widget.saldoTotal - valor;
+    final creditoEstimado = novoSaldoEstimado.isNegative
+        ? novoSaldoEstimado.abs()
+        : 0.0;
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.blueGrey.shade900.withOpacity(0.4),
+        color: Colors.blueGrey.shade900.withValues(alpha: 0.4),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: Colors.blueGrey.shade700),
       ),
@@ -346,30 +361,58 @@ class _RecuperarPagamentoDialogState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Center(
-            child: Icon(Icons.assignment_turned_in_outlined, color: Colors.cyan, size: 40),
+            child: Icon(
+              Icons.assignment_turned_in_outlined,
+              color: Colors.cyan,
+              size: 40,
+            ),
           ),
           const SizedBox(height: 12),
           const Center(
             child: Text(
               'Confirme as informações abaixo:',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.grey),
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 14,
+                color: Colors.grey,
+              ),
             ),
           ),
           const Divider(height: 24, color: Colors.grey),
           _buildItemResumo('Cliente:', widget.clienteNome),
-          _buildItemResumo('Valor Pago:', DecimalFormatter.formatCurrency(valor), valorDestacado: true),
-          _buildItemResumo('Saldo Anterior:', DecimalFormatter.formatCurrency(widget.saldoTotal)),
           _buildItemResumo(
-            'Novo Saldo Devedor:', 
-            DecimalFormatter.formatCurrency(novoSaldoEstimado.isNegative ? 0.0 : novoSaldoEstimado), // CORRIGIDO AQUI
+            'Valor Pago:',
+            DecimalFormatter.formatCurrency(valor),
+            valorDestacado: true,
+          ),
+          _buildItemResumo(
+            'Saldo Anterior:',
+            DecimalFormatter.formatCurrency(widget.saldoTotal),
+          ),
+          _buildItemResumo(
+            'Novo Saldo Devedor:',
+            DecimalFormatter.formatCurrency(
+              novoSaldoEstimado.isNegative ? 0.0 : novoSaldoEstimado,
+            ),
             corValor: Colors.green[300],
           ),
+          if (creditoEstimado > 0)
+            _buildItemResumo(
+              'Crédito para o Cliente:',
+              DecimalFormatter.formatCurrency(creditoEstimado),
+              corValor: Colors.orange,
+            ),
         ],
       ),
     );
   }
 
-  Widget _buildItemResumo(String label, String valor, {bool valorDestacado = false, Color? corValor}) {
+  Widget _buildItemResumo(
+    String label,
+    String valor, {
+    bool valorDestacado = false,
+    Color? corValor,
+  }) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
@@ -381,7 +424,9 @@ class _RecuperarPagamentoDialogState
             style: TextStyle(
               fontWeight: FontWeight.bold,
               fontSize: valorDestacado ? 16 : 14,
-              color: corValor ?? (valorDestacado ? Colors.cyan[300] : Colors.white),
+              color:
+                  corValor ??
+                  (valorDestacado ? Colors.cyan[300] : Colors.white),
             ),
           ),
         ],
@@ -390,12 +435,21 @@ class _RecuperarPagamentoDialogState
   }
 
   Widget _buildResultado() {
-    final valorTotalAmortizado = double.tryParse(_resultadoAmortizacao?['valor_pago']?.toString() ?? '0') ?? 0.0;
+    final valorPago = _valorResultado('valor_pago');
+    final valorAmortizado = _valorResultado(
+      'saldo_vendas_amortizado',
+      alternativas: ['valor_amortizado'],
+    );
+    final creditoGerado = _valorResultado(
+      'credito_gerado',
+      alternativas: ['saldo_troco_credito'],
+    );
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.green.shade900.withOpacity(0.2),
+        color: Colors.green.shade900.withValues(alpha: 0.2),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: Colors.green.shade800),
       ),
@@ -403,9 +457,26 @@ class _RecuperarPagamentoDialogState
         children: [
           const Icon(Icons.check_circle_outline, color: Colors.green, size: 48),
           const SizedBox(height: 12),
-          const Text('Pagamento Processado com Sucesso!', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          const Text(
+            'Pagamento Processado com Sucesso!',
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+          ),
           const SizedBox(height: 8),
-          Text('Total Abatido: ${DecimalFormatter.formatCurrency(valorTotalAmortizado)}'),
+          Text('Total Recebido: ${DecimalFormatter.formatCurrency(valorPago)}'),
+          const SizedBox(height: 4),
+          Text(
+            'Aplicado nas Vendas: ${DecimalFormatter.formatCurrency(valorAmortizado)}',
+          ),
+          if (creditoGerado > 0) ...[
+            const SizedBox(height: 4),
+            Text(
+              'Crédito Gerado: ${DecimalFormatter.formatCurrency(creditoGerado)}',
+              style: const TextStyle(
+                color: Colors.orange,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -442,7 +513,9 @@ class _RecuperarPagamentoDialogState
         children: [
           Expanded(
             child: OutlinedButton(
-              onPressed: _processando ? null : () => setState(() => _confirmandoResumo = false),
+              onPressed: _processando
+                  ? null
+                  : () => setState(() => _confirmandoResumo = false),
               child: const Text('Voltar e Editar'),
             ),
           ),
@@ -450,14 +523,22 @@ class _RecuperarPagamentoDialogState
           Expanded(
             child: ElevatedButton(
               onPressed: _processando ? null : _processarPagamento,
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.green.shade700),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.green.shade700,
+              ),
               child: _processando
                   ? const SizedBox(
-                      height: 20, 
-                      width: 20, 
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
                     )
-                  : const Text('Confirmar Registro', style: TextStyle(color: Colors.white)),
+                  : const Text(
+                      'Confirmar Registro',
+                      style: TextStyle(color: Colors.white),
+                    ),
             ),
           ),
         ],

@@ -75,7 +75,7 @@ BEGIN
         VALUES (v_pagamento_id, v_venda.id, v_abatido);
 
         -- Guardar informações para o retorno do JSON
-        v_detalhes_amortizacoes := v_detalhes_amortizacoes || jsonb_build_obj(
+        v_detalhes_amortizacoes := v_detalhes_amortizacoes || jsonb_build_object(
             'venda_id', v_venda.id::text,
             'valor_amortizado', (v_abatido)::numeric,
             'saldo_restante_venda', (v_venda.saldo_devedor - v_abatido)::numeric
@@ -97,6 +97,12 @@ BEGIN
         'valor_pago', (p_valor_pagamento)::numeric,
         'credito_gerado', (v_credito_gerado)::numeric,
         'saldo_vendas_amortizado', (p_valor_pagamento - v_credito_gerado)::numeric,
+        'saldo_restante', COALESCE((
+            SELECT SUM(saldo_devedor)
+            FROM public.vendas
+            WHERE cliente_id = p_cliente_id
+              AND status IN ('aberta', 'parcial')
+        ), 0)::numeric,
         'amortizacoes', v_detalhes_amortizacoes
     );
 END;
