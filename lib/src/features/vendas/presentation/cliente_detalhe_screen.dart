@@ -5,7 +5,6 @@ import '../domain/venda.dart';
 import 'vendas_controller.dart';
 import 'registrar_venda_screen.dart';
 import '../../pagamentos/presentation/recuperar_pagamento_dialog.dart';
-import '../../../core/utils/whatsapp_utils.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../clientes/presentation/clientes_controller.dart';
 import '../../clientes/presentation/editar_cliente_screen.dart';
@@ -121,6 +120,18 @@ class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
     final formatadorData = DateFormat('dd/MM/yyyy');
     
     final estadoVendas = ref.watch(vendasDoClienteProvider(widget.clienteId));
+    final clientesState = ref.watch(clientesControllerProvider);
+    final saldoCredito = clientesState.when<double>(
+      data: (clientes) {
+        final cliente = clientes.firstWhere(
+          (c) => c['id'] == widget.clienteId,
+          orElse: () => <String, dynamic>{},
+        );
+        return (cliente['saldo_credito'] as num?)?.toDouble() ?? 0.0;
+      },
+      loading: () => 0.0,
+      error: (_, __) => 0.0,
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -212,6 +223,24 @@ class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
                                       ),
                                     ),
                                   ],
+                                ),
+                              ),
+                            ],
+                            if (saldoCredito > 0) ...[
+                              const SizedBox(height: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF10B981).withOpacity(0.12),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(color: const Color(0xFF10B981).withOpacity(0.35)),
+                                ),
+                                child: Text(
+                                  'Saldo positivo: ${formatadorMoeda.format(saldoCredito)}',
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: const Color(0xFF34D399),
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                               ),
                             ],

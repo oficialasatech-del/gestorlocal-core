@@ -7,7 +7,6 @@ import 'vendas_controller.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../clientes/presentation/clientes_controller.dart';
 import '../../loja/presentation/loja_controller.dart';
-import '../../pagamentos/data/pagamento_repository.dart';
 import '../../../core/utils/decimal_formatter.dart';
 import '../../../core/utils/whatsapp_utils.dart';
 import '../../../core/formatters/currency_input_formatter.dart';
@@ -49,6 +48,15 @@ class _RegistrarVendaScreenState extends ConsumerState<RegistrarVendaScreen> {
     super.dispose();
   }
 
+  double _saldoCreditoDisponivel() {
+    final clientes = ref.read(clientesControllerProvider).valueOrNull ?? [];
+    final cliente = clientes.firstWhere(
+      (c) => c['id'] == widget.clienteId,
+      orElse: () => <String, dynamic>{'saldo_credito': 0.0},
+    );
+    return (cliente['saldo_credito'] as num? ?? 0).toDouble();
+  }
+
   Future<void> _submeter() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -70,26 +78,12 @@ class _RegistrarVendaScreenState extends ConsumerState<RegistrarVendaScreen> {
       String statusVenda = 'aberta';
 
       if (_usarCredito) {
-        try {
-          final pagamentoRepo = ref.read(pagamentoRepositoryProvider);
-          final resultadoCredito = await pagamentoRepo.usarCreditoNaVenda(
-            clienteId: widget.clienteId,
-            valorVenda: totalComJuros,
-            usarCredito: true,
-          );
-
-          saldoDevedorFinal = (resultadoCredito['saldo_devedor_final'] as num).toDouble();
-          creditoUtilizado = (resultadoCredito['credito_utilizado'] as num).toDouble();
-          statusVenda = resultadoCredito['status_venda'] as String;
-        } catch (e) {
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Erro ao processar crédito: $e')),
-            );
-          }
-          setState(() => _salvando = false);
-          return;
-        }
+        final saldoCreditoDisponivel = _saldoCreditoDisponivel();
+        creditoUtilizado = saldoCreditoDisponivel >= totalComJuros
+            ? totalComJuros
+            : saldoCreditoDisponivel;
+        saldoDevedorFinal = totalComJuros - creditoUtilizado;
+        statusVenda = saldoDevedorFinal <= 0 ? 'paga' : 'aberta';
       }
 
       // Chamar o controller apropriado
@@ -126,7 +120,9 @@ class _RegistrarVendaScreenState extends ConsumerState<RegistrarVendaScreen> {
           descricao: _descricaoController.text.trim(),
           quantidade: quantidade,
           valorTotal: valorTotalBase,
-          saldoDevedorComJuros: totalComJuros,
+          saldoDevedorComJuros: saldoDevedorFinal,
+          creditoUtilizado: creditoUtilizado,
+          statusVenda: statusVenda,
           percentualJuros: percentualJuros,
           totalParcelas: _numeroParcelas,
           vencimento: _dataVencimento,
@@ -317,6 +313,16 @@ class _RegistrarVendaScreenState extends ConsumerState<RegistrarVendaScreen> {
                                   color: theme.hintColor,
                                 ),
                               ),
+                              if (saldoCreditoDisponivel > 0) ...[
+                                const SizedBox(height: 6),
+                                Text(
+                                  'Saldo disponível: ${DecimalFormatter.formatCurrency(saldoCreditoDisponivel)}',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: Colors.green.shade700,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
                         ),
@@ -615,7 +621,7 @@ class _RegistrarVendaScreenState extends ConsumerState<RegistrarVendaScreen> {
                           children: [
                             const Text('Valor por Parcela:', style: TextStyle(fontSize: 12, color: Colors.grey)),
                             Text(
-                              DecimalFormatter.formatCurrency(totalComJuros / _numeroParcelas),
+                              DecimalFormatter.formatCurrency(saldoFinalAposCredito / _numeroParcelas),
                               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: theme.colorScheme.primary),
                             ),
                           ],

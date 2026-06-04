@@ -10,6 +10,8 @@
 -- ================================================================================
 ALTER TABLE public.clientes ADD COLUMN IF NOT EXISTS saldo_credito NUMERIC(10, 2) DEFAULT 0.00;
 
+ALTER TABLE public.vendas ADD COLUMN IF NOT EXISTS credito_utilizado NUMERIC(10, 2) DEFAULT 0.00;
+
 -- Criar índice para otimizar filtros por crédito
 CREATE INDEX IF NOT EXISTS idx_clientes_saldo_credito ON public.clientes(saldo_credito) WHERE saldo_credito > 0;
 

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/venda_repository.dart';
 import '../domain/venda.dart';
+import '../../clientes/data/cliente_repository.dart';
 import '../../clientes/presentation/clientes_controller.dart';
 import '../../dashboard/presentation/dashboard_controller.dart';
 import 'package:uuid/uuid.dart';
@@ -18,6 +19,26 @@ class VendasController extends StateNotifier<AsyncValue<void>> {
   final Ref _ref;
 
   VendasController(this._repository, this._ref) : super(const AsyncValue.data(null));
+
+  Future<void> _debitarCreditoCliente({
+    required String clienteId,
+    required double creditoUtilizado,
+  }) async {
+    if (creditoUtilizado <= 0) return;
+
+    final clientesState = _ref.read(clientesControllerProvider);
+    final clientes = clientesState.valueOrNull ?? [];
+    final cliente = clientes.firstWhere(
+      (item) => item['id'] == clienteId,
+      orElse: () => <String, dynamic>{},
+    );
+    final saldoAtual = (cliente['saldo_credito'] as num?)?.toDouble() ?? 0.0;
+    final novoSaldo = saldoAtual - creditoUtilizado;
+    await _ref.read(clienteRepositoryProvider).atualizarSaldoCredito(
+          clienteId: clienteId,
+          saldoCredito: novoSaldo < 0 ? 0 : novoSaldo,
+        );
+  }
 
   /// Registra uma nova venda de fiado para um cliente.
   /// 
@@ -71,9 +92,9 @@ class VendasController extends StateNotifier<AsyncValue<void>> {
   }
 
   /// Registra uma nova venda aplicando crédito do cliente.
-  /// 
-  /// Similar a [lancarNovaVenda], mas recebe o saldo final já calculado
-  /// pela Stored Procedure (que já subtraiu o crédito) e registra o creditoUtilizado.
+  ///
+  /// Recebe o saldo final já calculado na tela e debita o crédito somente
+  /// depois que a venda for registrada com sucesso.
   Future<bool> lancarNovaVendaComCredito({
     required String clienteId,
     required String descricao,
@@ -96,7 +117,6 @@ class VendasController extends StateNotifier<AsyncValue<void>> {
         quantidade: quantidade,
         valorTotal: valorTotal,
         saldoDevedor: saldoDevedorFinal,
-        creditoUtilizado: creditoUtilizado,
         percentualJuros: percentualJuros,
         tipoPagamento: TipoPagamento.fiado,
         status: status,
@@ -104,11 +124,10 @@ class VendasController extends StateNotifier<AsyncValue<void>> {
         createdAt: DateTime.now(),
       );
 
-      await _repository.registrarVendaComCredito(
-        venda: novaVenda,
-        saldoDevedorFinal: saldoDevedorFinal,
+      await _repository.registrarVenda(novaVenda);
+      await _debitarCreditoCliente(
+        clienteId: clienteId,
         creditoUtilizado: creditoUtilizado,
-        statusVenda: statusVenda,
       );
       
       // Invalida os provedores para forçar recarregamento
@@ -137,6 +156,8 @@ class VendasController extends StateNotifier<AsyncValue<void>> {
     required double saldoDevedorComJuros,
     required DateTime vencimento,
     required int totalParcelas,
+    double creditoUtilizado = 0.0,
+    String statusVenda = 'aberta',
     double percentualJuros = 0,
   }) async {
     state = const AsyncValue.loading();
@@ -145,12 +166,14 @@ class VendasController extends StateNotifier<AsyncValue<void>> {
       const uuid = Uuid();
       final vendaParceladaId = uuid.v4();
 
-      // Calcular divisão de parcelas
-      final valorBase = (saldoDevedorComJuros ~/ totalParcelas).toDouble();
-      final resto = saldoDevedorComJuros - (valorBase * totalParcelas);
-      
-      final parcelas = List<double>.filled(totalParcelas, valorBase);
-      parcelas[0] += resto; // Primeira parcela leva a dízima
+      // Calcular divisão das parcelas em centavos para evitar perda de casas decimais.
+      final totalCentavos = (saldoDevedorComJuros * 100).round();
+      final valorBaseCentavos = totalCentavos ~/ totalParcelas;
+      final restoCentavos = totalCentavos % totalParcelas;
+      final parcelas = List<double>.generate(totalParcelas, (index) {
+        final centavos = valorBaseCentavos + (index < restoCentavos ? 1 : 0);
+        return centavos / 100;
+      });
 
       // Criar e registrar cada parcela
       for (int i = 0; i < totalParcelas; i++) {
@@ -163,7 +186,7 @@ class VendasController extends StateNotifier<AsyncValue<void>> {
           saldoDevedor: parcelas[i], // Valor com juros, já dividido
           percentualJuros: percentualJuros,
           tipoPagamento: TipoPagamento.fiado,
-          status: StatusVenda.aberta,
+          status: parcelas[i] == 0 ? StatusVenda.paga : StatusVenda.aberta,
           dataVencimento: vencimento.add(Duration(days: 30 * i)),
           createdAt: DateTime.now(),
           numeroParcela: i + 1,
@@ -173,7 +196,12 @@ class VendasController extends StateNotifier<AsyncValue<void>> {
 
         await _repository.registrarVenda(vendaParcela);
       }
-      
+
+      await _debitarCreditoCliente(
+        clienteId: clienteId,
+        creditoUtilizado: creditoUtilizado,
+      );
+
       // Invalida o provedor de vendas do cliente para forçar o recarregamento dos dados
       _ref.invalidate(vendasDoClienteProvider(clienteId));
       

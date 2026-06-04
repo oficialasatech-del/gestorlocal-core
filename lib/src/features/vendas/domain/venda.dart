@@ -79,7 +79,7 @@ class Venda {
 
   /// Converte o Model de Venda para JSON para inserção/atualização no Supabase.
   Map<String, dynamic> toJson() {
-    return {
+    final json = {
       'cliente_id': clienteId,
       'descricao': descricao,
       'quantidade': quantidade,
@@ -89,11 +89,12 @@ class Venda {
       'numero_parcela': numeroParcela,
       'total_parcelas': totalParcelas,
       'venda_parcelada_id': vendaParceladaId,
-      'credito_utilizado': creditoUtilizado,
       'tipo_pagamento': tipoPagamento == TipoPagamento.aVista ? 'a_vista' : 'fiado',
       'status': status.name,
       'data_vencimento': dataVencimento.toIso8601String().substring(0, 10), // Apenas a data YYYY-MM-DD
     };
+
+    return json;
   }
 
   static StatusVenda _parseStatus(String statusStr) {

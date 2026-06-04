@@ -118,7 +118,23 @@ class ClienteRepository {
     }
   }
 
-  /// Lista todos os clientes, incluindo arquivados.
+  Future<void> atualizarSaldoCredito({
+    required String clienteId,
+    required double saldoCredito,
+  }) async {
+    try {
+      await _supabase
+          .from('clientes')
+          .update({
+            'saldo_credito': saldoCredito,
+            'updated_at': DateTime.now().toIso8601String(),
+          })
+          .eq('id', clienteId);
+    } catch (e) {
+      throw Exception('Erro ao atualizar saldo de crédito do cliente no Supabase: $e');
+    }
+  }
+
   Future<List<Cliente>> listarTodosClientes() async {
     try {
       final response = await _supabase
