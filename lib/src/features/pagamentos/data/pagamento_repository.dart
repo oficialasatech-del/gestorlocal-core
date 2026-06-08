@@ -30,8 +30,11 @@ class PagamentoRepository {
       );
 
       return Map<String, dynamic>.from(response as Map);
+    } on PostgrestException catch (e) {
+      // Mensagem do RAISE EXCEPTION da stored procedure
+      throw Exception(e.message);
     } catch (e) {
-      throw Exception('Erro ao processar pagamento em cascata no servidor: $e');
+      throw Exception('Erro inesperado ao processar pagamento: $e');
     }
   }
 

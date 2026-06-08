@@ -44,7 +44,7 @@ class PagamentosController extends StateNotifier<AsyncValue<Map<String, dynamic>
       return resultado;
     } catch (e, stack) {
       state = AsyncValue.error(e, stack);
-      return null;
+      rethrow;
     }
   }
 
