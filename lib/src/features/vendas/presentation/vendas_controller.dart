@@ -218,6 +218,48 @@ class VendasController extends StateNotifier<AsyncValue<void>> {
       return false;
     }
   }
+
+  /// Cancela (deleta) uma venda aberta ou parcial lançada por engano.
+  Future<bool> cancelarVenda({
+    required String vendaId,
+    required String clienteId,
+  }) async {
+    state = const AsyncValue.loading();
+    try {
+      await _repository.cancelarVenda(vendaId);
+      _ref.invalidate(vendasDoClienteProvider(clienteId));
+      _ref.read(clientesControllerProvider.notifier).carregarClientes();
+      _ref.read(totalVendasVencidasProvider.notifier).recarregar();
+      state = const AsyncValue.data(null);
+      return true;
+    } catch (e, stack) {
+      state = AsyncValue.error(e, stack);
+      return false;
+    }
+  }
+
+  /// Edita a descrição e/ou data de vencimento de uma venda.
+  Future<bool> editarVenda({
+    required String vendaId,
+    required String clienteId,
+    required String descricao,
+    required DateTime dataVencimento,
+  }) async {
+    state = const AsyncValue.loading();
+    try {
+      await _repository.editarVenda(
+        vendaId: vendaId,
+        descricao: descricao,
+        dataVencimento: dataVencimento,
+      );
+      _ref.invalidate(vendasDoClienteProvider(clienteId));
+      state = const AsyncValue.data(null);
+      return true;
+    } catch (e, stack) {
+      state = AsyncValue.error(e, stack);
+      return false;
+    }
+  }
 }
 
 /// Provedor do controlador para a funcionalidade de lançamento de vendas.

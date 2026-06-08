@@ -11,6 +11,7 @@ import 'features/auth/presentation/login_screen.dart';
 import 'features/auth/presentation/signup_screen.dart';
 import 'features/auth/presentation/auth_controller.dart';
 import 'features/dashboard/presentation/dashboard_controller.dart';
+import 'core/providers/connectivity_provider.dart';
 
 /// O widget raiz do aplicativo.
 /// Configura o MaterialApp, gerenciamento de rotas e o tema visual premium do app.
@@ -141,6 +142,45 @@ class AuthGate extends ConsumerWidget {
   }
 }
 
+/// Banner exibido no topo das telas quando o dispositivo está sem conexão.
+class OfflineBanner extends ConsumerWidget {
+  final Widget child;
+  const OfflineBanner({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final offline = ref.watch(isOfflineProvider);
+
+    return Column(
+      children: [
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 300),
+          height: offline ? 36 : 0,
+          color: const Color(0xFFEF4444),
+          child: offline
+              ? const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.wifi_off_rounded,
+                        color: Colors.white, size: 16),
+                    SizedBox(width: 8),
+                    Text(
+                      'Sem conexão — verifique sua internet',
+                      style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                )
+              : const SizedBox.shrink(),
+        ),
+        Expanded(child: child),
+      ],
+    );
+  }
+}
+
 /// Uma tela inicial temporária e elegante para demonstrar a estrutura do app
 class DashboardMockScreen extends ConsumerWidget {
   const DashboardMockScreen({super.key});
@@ -181,9 +221,10 @@ class DashboardMockScreen extends ConsumerWidget {
         ],
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
+        child: OfflineBanner(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24.0),
+            child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SizedBox(height: 16),
@@ -383,6 +424,7 @@ class DashboardMockScreen extends ConsumerWidget {
           ),
         ),
       ),
+    ),
     );
   }
 

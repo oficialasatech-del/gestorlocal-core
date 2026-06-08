@@ -9,17 +9,21 @@ class ClienteRepository {
 
   ClienteRepository(this._supabase);
 
-  /// Retorna todos os clientes cadastrados.
-  /// 
-  /// Utiliza a junção do Supabase para trazer também as vendas ativas
-  /// e calcular o saldo devedor de cada cliente dinamicamente no Flutter.
-  Future<List<Map<String, dynamic>>> listarClientesComSaldo() async {
+  static const int tamanhoPagina = 20;
+
+  /// Retorna uma página de clientes ativos com seus saldos devedores.
+  Future<List<Map<String, dynamic>>> listarClientesComSaldo({
+    int pagina = 0,
+  }) async {
     try {
+      final from = pagina * tamanhoPagina;
+      final to = from + tamanhoPagina - 1;
       final response = await _supabase
           .from('clientes')
           .select('*, vendas(saldo_devedor, data_vencimento)')
           .eq('status', 'ativo')
-          .order('nome', ascending: true);
+          .order('nome', ascending: true)
+          .range(from, to);
 
       return List<Map<String, dynamic>>.from(response as List);
     } catch (e) {
@@ -132,6 +136,20 @@ class ClienteRepository {
           .eq('id', clienteId);
     } catch (e) {
       throw Exception('Erro ao atualizar saldo de crédito do cliente no Supabase: $e');
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> listarClientesArquivados() async {
+    try {
+      final response = await _supabase
+          .from('clientes')
+          .select('id, nome, telefone, telefone_secundario, email, endereco, saldo_credito, status, deleted_at, vendas(saldo_devedor)')
+          .eq('status', 'arquivado')
+          .order('nome', ascending: true);
+
+      return List<Map<String, dynamic>>.from(response as List);
+    } catch (e) {
+      throw Exception('Erro ao buscar clientes arquivados: $e');
     }
   }
 

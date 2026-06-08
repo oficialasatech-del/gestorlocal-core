@@ -39,6 +39,31 @@ class VendaRepository {
     }
   }
 
+  /// Cancela (deleta) uma venda. Usar apenas para vendas abertas/parciais.
+  Future<void> cancelarVenda(String vendaId) async {
+    try {
+      await _supabase.from('vendas').delete().eq('id', vendaId);
+    } catch (e) {
+      throw Exception('Erro ao cancelar venda no Supabase: $e');
+    }
+  }
+
+  /// Edita descrição e/ou data de vencimento de uma venda.
+  Future<void> editarVenda({
+    required String vendaId,
+    required String descricao,
+    required DateTime dataVencimento,
+  }) async {
+    try {
+      await _supabase.from('vendas').update({
+        'descricao': descricao,
+        'data_vencimento': dataVencimento.toIso8601String().substring(0, 10),
+      }).eq('id', vendaId);
+    } catch (e) {
+      throw Exception('Erro ao editar venda no Supabase: $e');
+    }
+  }
+
   /// Registra uma nova venda aplicando crédito do cliente se desejado.
   /// 
   /// Recebe os dados calculados pela SP usar_credito_na_venda e cria a venda

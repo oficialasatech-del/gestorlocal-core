@@ -3,32 +3,48 @@ import '../data/cliente_repository.dart';
 import '../domain/cliente.dart';
 import '../../dashboard/presentation/dashboard_controller.dart';
 
-/// Controlador que gerencia o estado da lista de clientes no aplicativo.
-/// 
-/// O estado é um [AsyncValue] contendo a lista de mapas gerados pelo join de vendas do Supabase.
-/// Cada mapa contém a estrutura:
-/// {
-///   'id': '...',
-///   'nome': '...',
-///   'telefone': '...',
-///   'user_id': '...',
-///   'vendas': [{'saldo_devedor': 100.0}, ...]
-/// }
 class ClientesController extends StateNotifier<AsyncValue<List<Map<String, dynamic>>>> {
   final ClienteRepository _repository;
+
+  int _pagina = 0;
+  bool _temMais = true;
+  bool _carregandoMais = false;
+
+  bool get temMais => _temMais;
+  bool get carregandoMais => _carregandoMais;
 
   ClientesController(this._repository) : super(const AsyncValue.loading()) {
     carregarClientes();
   }
 
-  /// Busca os clientes e seus respectivos saldos devedores no Supabase.
   Future<void> carregarClientes() async {
+    _pagina = 0;
+    _temMais = true;
     state = const AsyncValue.loading();
     try {
-      final clientes = await _repository.listarClientesComSaldo();
+      final clientes = await _repository.listarClientesComSaldo(pagina: 0);
+      _temMais = clientes.length >= ClienteRepository.tamanhoPagina;
       state = AsyncValue.data(clientes);
     } catch (e, stackTrace) {
       state = AsyncValue.error(e, stackTrace);
+    }
+  }
+
+  Future<void> carregarMais() async {
+    if (!_temMais || _carregandoMais) return;
+    final listaAtual = state.valueOrNull;
+    if (listaAtual == null) return;
+
+    _carregandoMais = true;
+    try {
+      _pagina++;
+      final mais = await _repository.listarClientesComSaldo(pagina: _pagina);
+      _temMais = mais.length >= ClienteRepository.tamanhoPagina;
+      state = AsyncValue.data([...listaAtual, ...mais]);
+    } catch (_) {
+      _pagina--;
+    } finally {
+      _carregandoMais = false;
     }
   }
 
@@ -63,8 +79,6 @@ class ClientesController extends StateNotifier<AsyncValue<List<Map<String, dynam
       }
       return true;
     } catch (e) {
-      // Log detalhado para depuração
-      print('Erro ao cadastrar cliente: $e');
       return false;
     }
   }
@@ -79,8 +93,7 @@ class ClientesController extends StateNotifier<AsyncValue<List<Map<String, dynam
     String? endereco,
   }) async {
     try {
-      print('[ClientesController] Atualizando cliente $clienteId');
-      
+
       // Buscar cliente atual
       final clientesData = state.maybeWhen(
         data: (lista) => lista,
@@ -113,7 +126,6 @@ class ClientesController extends StateNotifier<AsyncValue<List<Map<String, dynam
       await carregarClientes();
       return true;
     } catch (e) {
-      print('Erro ao atualizar cliente: $e');
       return false;
     }
   }
@@ -131,38 +143,30 @@ class ClientesController extends StateNotifier<AsyncValue<List<Map<String, dynam
   /// Arquiva um cliente (soft delete).
   Future<bool> arquivarCliente(String clienteId) async {
     try {
-      print('[ClientesController] Arquivando cliente $clienteId');
       await _repository.arquivarCliente(clienteId);
       await carregarClientes();
       return true;
     } catch (e) {
-      print('Erro ao arquivar cliente: $e');
       return false;
     }
   }
 
-  /// Deleta um cliente permanentemente.
   Future<bool> deletarClientePermanentemente(String clienteId) async {
     try {
-      print('[ClientesController] Deletando cliente $clienteId permanentemente');
       await _repository.deletarClientePermanentemente(clienteId);
       await carregarClientes();
       return true;
     } catch (e) {
-      print('Erro ao deletar cliente: $e');
       return false;
     }
   }
 
-  /// Recupera um cliente que foi arquivado.
   Future<bool> recuperarClienteArquivado(String clienteId) async {
     try {
-      print('[ClientesController] Recuperando cliente arquivado $clienteId');
       await _repository.recuperarClienteArquivado(clienteId);
       await carregarClientes();
       return true;
     } catch (e) {
-      print('Erro ao recuperar cliente: $e');
       return false;
     }
   }
@@ -173,4 +177,11 @@ final clientesControllerProvider =
     StateNotifierProvider<ClientesController, AsyncValue<List<Map<String, dynamic>>>>((ref) {
   final repository = ref.watch(clienteRepositoryProvider);
   return ClientesController(repository);
+});
+
+/// Provedor que busca a lista de clientes arquivados (soft-deleted).
+final clientesArquivadosProvider =
+    FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  final repository = ref.watch(clienteRepositoryProvider);
+  return repository.listarClientesArquivados();
 });

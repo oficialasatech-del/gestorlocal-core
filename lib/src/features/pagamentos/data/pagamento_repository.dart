@@ -10,19 +10,22 @@ class PagamentoRepository {
 
   /// Executa o algoritmo de pagamento em cascata de forma atômica no banco de dados.
   /// 
-  /// Dispara a Stored Procedure RPC do Supabase, passando o [clienteId] e o [valor] pago.
+  /// Dispara a Stored Procedure RPC do Supabase, passando o [clienteId],
+  /// o dinheiro recebido e o saldo positivo usado.
   /// Retorna um mapa JSON contendo o ID do pagamento gerado, o saldo restante se houver troco
   /// e o histórico das vendas amortizadas.
   Future<Map<String, dynamic>> registrarPagamentoCascata({
     required String clienteId,
-    required double valor,
+    required double valorDinheiro,
+    double valorCredito = 0,
   }) async {
     try {
       final response = await _supabase.rpc(
         'registrar_pagamento_cascata',
         params: {
           'p_cliente_id': clienteId,
-          'p_valor_pagamento': valor,
+          'p_valor_pagamento': valorDinheiro,
+          'p_valor_credito': valorCredito,
         },
       );
 

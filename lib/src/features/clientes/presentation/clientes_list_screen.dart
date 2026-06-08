@@ -5,6 +5,7 @@ import '../../auth/presentation/auth_controller.dart';
 import 'clientes_controller.dart';
 import 'cadastrar_cliente_screen.dart';
 import 'editar_cliente_screen.dart';
+import 'clientes_arquivados_screen.dart';
 import '../../vendas/presentation/cliente_detalhe_screen.dart';
 
 class ClientesListScreen extends ConsumerStatefulWidget {
@@ -16,11 +17,29 @@ class ClientesListScreen extends ConsumerStatefulWidget {
 
 class _ClientesListScreenState extends ConsumerState<ClientesListScreen> {
   final _searchController = TextEditingController();
+  final _scrollController = ScrollController();
   String _filtroNome = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  void _onScroll() {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
+      final controller = ref.read(clientesControllerProvider.notifier);
+      if (controller.temMais && !controller.carregandoMais) {
+        controller.carregarMais();
+      }
+    }
+  }
 
   @override
   void dispose() {
     _searchController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -134,6 +153,15 @@ class _ClientesListScreenState extends ConsumerState<ClientesListScreen> {
         elevation: 0,
         actions: [
           IconButton(
+            icon: const Icon(Icons.archive_rounded),
+            tooltip: 'Clientes arquivados',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => const ClientesArquivadosScreen(),
+              ),
+            ),
+          ),
+          IconButton(
             icon: const Icon(Icons.logout_rounded),
             tooltip: 'Sair',
             onPressed: () async {
@@ -246,10 +274,19 @@ class _ClientesListScreenState extends ConsumerState<ClientesListScreen> {
                     );
                   }
 
+                  final notifier = ref.read(clientesControllerProvider.notifier);
                   return ListView.builder(
+                    controller: _scrollController,
                     padding: const EdgeInsets.symmetric(horizontal: 24),
-                    itemCount: listaFiltrada.length,
+                    itemCount: listaFiltrada.length +
+                        (_filtroNome.isEmpty && notifier.temMais ? 1 : 0),
                     itemBuilder: (context, index) {
+                      if (index == listaFiltrada.length) {
+                        return const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 20),
+                          child: Center(child: CircularProgressIndicator()),
+                        );
+                      }
                       final cliente = listaFiltrada[index];
                       final clienteId = cliente['id'] as String;
                       final nome = cliente['nome'] as String;

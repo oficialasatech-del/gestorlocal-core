@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'auth_controller.dart';
+import 'forgot_password_screen.dart';
 
 /// Tela de login para comerciantes
 /// Permite login com email e senha, ou acesso à tela de signup
@@ -162,7 +163,30 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
               ),
 
-              const SizedBox(height: 32),
+              const SizedBox(height: 8),
+
+              // Link "Esqueceu a senha?"
+              Align(
+                alignment: Alignment.centerRight,
+                child: GestureDetector(
+                  onTap: isLoading
+                      ? null
+                      : () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const ForgotPasswordScreen(),
+                            ),
+                          ),
+                  child: Text(
+                    'Esqueceu a senha?',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 24),
 
               // Login Button
               SizedBox(

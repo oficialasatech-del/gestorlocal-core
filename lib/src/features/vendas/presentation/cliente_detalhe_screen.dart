@@ -56,6 +56,7 @@ class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
   /// Abre dialog elegante para registrar pagamento em cascata
   void _exibirDialogReceberPagamento(
     double saldoTotal,
+    double saldoCredito,
     List<VendaModel> vendasAbertas,
   ) {
     showDialog(
@@ -65,6 +66,7 @@ class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
         clienteNome: _nome,
         clienteTelefone: _telefone,
         saldoTotal: saldoTotal,
+        saldoCredito: saldoCredito,
         vendasAbertas: vendasAbertas,
       ),
     );
@@ -86,6 +88,142 @@ class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
           const SnackBar(content: Text('Não foi possível abrir o Google Maps.')),
         );
       }
+    }
+  }
+
+  Future<void> _cancelarVenda(Venda venda) async {
+    final confirmado = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Cancelar venda'),
+        content: Text(
+          'Deseja cancelar "${venda.descricao}"?\nEsta ação não pode ser desfeita.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Voltar'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFEF4444),
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Confirmar cancelamento'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmado != true) return;
+
+    final sucesso = await ref.read(vendasControllerProvider.notifier).cancelarVenda(
+      vendaId: venda.id,
+      clienteId: widget.clienteId,
+    );
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(sucesso ? 'Venda cancelada.' : 'Erro ao cancelar venda.'),
+          backgroundColor: sucesso ? const Color(0xFF10B981) : const Color(0xFFEF4444),
+        ),
+      );
+    }
+  }
+
+  Future<void> _editarVenda(Venda venda) async {
+    final descricaoController = TextEditingController(text: venda.descricao);
+    DateTime dataVencimento = venda.dataVencimento;
+    final formatadorData = DateFormat('dd/MM/yyyy');
+
+    final confirmado = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Editar venda'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextField(
+                controller: descricaoController,
+                decoration: InputDecoration(
+                  labelText: 'Descrição',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                maxLines: 2,
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  const Icon(Icons.calendar_today_rounded,
+                      size: 16, color: Color(0xFF64748B)),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Vence: ${formatadorData.format(dataVencimento)}',
+                    style: const TextStyle(fontSize: 14),
+                  ),
+                  const Spacer(),
+                  TextButton(
+                    onPressed: () async {
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: dataVencimento,
+                        firstDate: DateTime(2020),
+                        lastDate: DateTime(2035),
+                      );
+                      if (picked != null) {
+                        setDialogState(() => dataVencimento = picked);
+                      }
+                    },
+                    child: const Text('Alterar'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Para alterar o valor, cancele e relance a venda.',
+                style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancelar'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Salvar'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    final novaDescricao = descricaoController.text.trim();
+    descricaoController.dispose();
+
+    if (confirmado != true || novaDescricao.isEmpty) return;
+
+    final sucesso = await ref.read(vendasControllerProvider.notifier).editarVenda(
+      vendaId: venda.id,
+      clienteId: widget.clienteId,
+      descricao: novaDescricao,
+      dataVencimento: dataVencimento,
+    );
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(sucesso ? 'Venda atualizada.' : 'Erro ao editar venda.'),
+          backgroundColor: sucesso ? const Color(0xFF10B981) : const Color(0xFFEF4444),
+        ),
+      );
     }
   }
 
@@ -410,7 +548,11 @@ class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
                                 elevation: 0,
                               ),
                               onPressed: saldoTotal > 0
-                                  ? () => _exibirDialogReceberPagamento(saldoTotal, vendas)
+                                  ? () => _exibirDialogReceberPagamento(
+                                        saldoTotal,
+                                        saldoCredito,
+                                        vendas,
+                                      )
                                   : null,
                               icon: const Icon(Icons.payments_rounded, size: 20),
                               label: const Text('Receber', style: TextStyle(fontWeight: FontWeight.bold)),
@@ -539,10 +681,46 @@ class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
                                 ],
                               ),
                             ),
-                            const SizedBox(width: 16),
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
+                                if (venda.status != StatusVenda.paga)
+                                  PopupMenuButton<String>(
+                                    iconSize: 20,
+                                    padding: EdgeInsets.zero,
+                                    icon: const Icon(Icons.more_vert,
+                                        size: 20, color: Color(0xFF64748B)),
+                                    onSelected: (value) {
+                                      if (value == 'editar') _editarVenda(venda);
+                                      if (value == 'cancelar') _cancelarVenda(venda);
+                                    },
+                                    itemBuilder: (_) => [
+                                      const PopupMenuItem(
+                                        value: 'editar',
+                                        child: Row(
+                                          children: [
+                                            Icon(Icons.edit_outlined, size: 18),
+                                            SizedBox(width: 8),
+                                            Text('Editar'),
+                                          ],
+                                        ),
+                                      ),
+                                      const PopupMenuItem(
+                                        value: 'cancelar',
+                                        child: Row(
+                                          children: [
+                                            Icon(Icons.cancel_outlined,
+                                                size: 18, color: Color(0xFFEF4444)),
+                                            SizedBox(width: 8),
+                                            Text('Cancelar venda',
+                                                style: TextStyle(color: Color(0xFFEF4444))),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  )
+                                else
+                                  const SizedBox(height: 28),
                                 Text(
                                   formatadorMoeda.format(venda.saldoDevedor),
                                   style: TextStyle(
@@ -553,10 +731,12 @@ class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
                                     fontSize: 15,
                                   ),
                                 ),
-                                if (venda.saldoDevedor < venda.valorTotal && venda.saldoDevedor > 0)
+                                if (venda.saldoDevedor < venda.valorTotal &&
+                                    venda.saldoDevedor > 0)
                                   Text(
                                     'de ${formatadorMoeda.format(venda.valorTotal)}',
-                                    style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                    style: const TextStyle(
+                                        fontSize: 11, color: Color(0xFF64748B)),
                                   ),
                                 const SizedBox(height: 4),
                                 _buildStatusBadge(venda.status),

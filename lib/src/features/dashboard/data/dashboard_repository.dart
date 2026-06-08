@@ -8,30 +8,29 @@ class DashboardRepository {
 
   DashboardRepository(this._supabase);
 
-  /// Retorna o total de clientes cadastrados.
+  /// Retorna o total de clientes ativos usando HEAD count (sem trafegar linhas).
   Future<int> totalClientes() async {
     try {
-      final response = await _supabase
+      final count = await _supabase
           .from('clientes')
-          .select('id');
-      return (response as List).length;
+          .count(CountOption.exact)
+          .eq('status', 'ativo');
+      return count;
     } catch (e) {
       throw Exception('Erro ao buscar total de clientes: $e');
     }
   }
 
-  /// Retorna o total de vendas vencidas (data_vencimento < hoje e saldo_devedor > 0).
+  /// Retorna o total de vendas vencidas usando HEAD count.
   Future<int> totalVendasVencidas() async {
     try {
       final hoje = DateTime.now().toIso8601String().substring(0, 10);
-      
-      final response = await _supabase
+      final count = await _supabase
           .from('vendas')
-          .select('id')
+          .count(CountOption.exact)
           .lt('data_vencimento', hoje)
           .gt('saldo_devedor', 0);
-      
-      return (response as List).length;
+      return count;
     } catch (e) {
       throw Exception('Erro ao buscar total de vendas vencidas: $e');
     }

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +17,7 @@ class RecuperarPagamentoDialog extends ConsumerStatefulWidget {
   final String clienteNome;
   final String clienteTelefone;
   final double saldoTotal;
+  final double saldoCredito;
   final List<VendaModel> vendasAbertas;
 
   const RecuperarPagamentoDialog({
@@ -22,6 +25,7 @@ class RecuperarPagamentoDialog extends ConsumerStatefulWidget {
     required this.clienteNome,
     required this.clienteTelefone,
     required this.saldoTotal,
+    required this.saldoCredito,
     required this.vendasAbertas,
     super.key,
   });
@@ -36,7 +40,14 @@ class _RecuperarPagamentoDialogState
   final _controladorValor = TextEditingController();
   bool _processando = false;
   bool _confirmandoResumo = false;
+  late bool _usarCredito;
   Map<String, dynamic>? _resultadoAmortizacao;
+
+  @override
+  void initState() {
+    super.initState();
+    _usarCredito = widget.saldoCredito > 0;
+  }
 
   @override
   void dispose() {
@@ -44,17 +55,23 @@ class _RecuperarPagamentoDialogState
     super.dispose();
   }
 
-  void _avancarParaResumo() {
-    final valorTexto = _controladorValor.text.trim();
+  double get _valorDinheiro =>
+      DecimalFormatter.parseDecimal(_controladorValor.text.trim()) ?? 0.0;
 
-    if (valorTexto.isEmpty) {
-      _mostrarErro('Digite um valor');
+  double get _creditoDisponivelParaUso => min(widget.saldoCredito, widget.saldoTotal);
+
+  double get _creditoUsado => _usarCredito ? _creditoDisponivelParaUso : 0.0;
+
+  double get _totalAmortizar => _valorDinheiro + _creditoUsado;
+
+  void _avancarParaResumo() {
+    if (_valorDinheiro < 0) {
+      _mostrarErro('Valor inválido');
       return;
     }
 
-    final valor = DecimalFormatter.parseDecimal(valorTexto);
-    if (valor == null || valor <= 0) {
-      _mostrarErro('Valor inválido');
+    if (_totalAmortizar <= 0) {
+      _mostrarErro('Informe um valor em dinheiro ou use o saldo positivo');
       return;
     }
 
@@ -64,15 +81,19 @@ class _RecuperarPagamentoDialogState
   }
 
   Future<void> _processarPagamento() async {
-    final valorTexto = _controladorValor.text.trim();
-    final valor = DecimalFormatter.parseDecimal(valorTexto)!;
+    final valorDinheiro = _valorDinheiro;
+    final valorCredito = _creditoUsado;
 
     setState(() => _processando = true);
 
     try {
       final resultado = await ref
           .read(pagamentosControllerProvider.notifier)
-          .registrarPagamentoCascata(clienteId: widget.clienteId, valor: valor);
+          .registrarPagamentoCascata(
+            clienteId: widget.clienteId,
+            valorDinheiro: valorDinheiro,
+            valorCredito: valorCredito,
+          );
 
       if (resultado != null) {
         setState(() {
@@ -118,10 +139,11 @@ class _RecuperarPagamentoDialogState
 
   Future<void> _enviarReciboWhatsApp() async {
     try {
-      final valorPago = _valorResultado('valor_pago');
+      final valorPago = _valorResultado('valor_pago', alternativas: ['valor_dinheiro']);
+      final creditoUtilizado = _valorResultado('credito_utilizado');
       final valorAmortizado = _valorResultado(
         'saldo_vendas_amortizado',
-        alternativas: ['valor_amortizado'],
+        alternativas: ['valor_amortizado', 'valor_amortizado_total'],
       );
       final creditoGerado = _valorResultado(
         'credito_gerado',
@@ -143,6 +165,7 @@ class _RecuperarPagamentoDialogState
         saldoAtual: saldoAtual,
         valorAmortizado: valorAmortizado,
         creditoGerado: creditoGerado,
+        creditoUtilizado: creditoUtilizado,
       );
 
       final url = WhatsAppUtils.gerarUrlWhatsApp(
@@ -261,7 +284,7 @@ class _RecuperarPagamentoDialogState
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Valor a Receber (R\$)',
+          'Valor em Dinheiro (R\$)',
           style: Theme.of(context).textTheme.labelLarge,
         ),
         const SizedBox(height: 8),
@@ -285,6 +308,46 @@ class _RecuperarPagamentoDialogState
           ),
         ),
         const SizedBox(height: 16),
+        if (widget.saldoCredito > 0) ...[
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.orange.shade900.withValues(alpha: 0.2),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.orange.shade700),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.account_balance_wallet, color: Colors.orange),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Saldo positivo disponível: ${DecimalFormatter.formatCurrency(widget.saldoCredito)}',
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ],
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Usar saldo positivo neste recebimento'),
+                  subtitle: Text(
+                    'Crédito a usar: ${DecimalFormatter.formatCurrency(_creditoUsado)}',
+                  ),
+                  value: _usarCredito,
+                  onChanged: _processando
+                      ? null
+                      : (value) => setState(() => _usarCredito = value),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
         Text(
           'Vendas a Amortizar',
           style: Theme.of(context).textTheme.labelLarge,
@@ -342,12 +405,12 @@ class _RecuperarPagamentoDialogState
   }
 
   Widget _buildTelaResumo() {
-    final valor =
-        DecimalFormatter.parseDecimal(_controladorValor.text.trim()) ?? 0.0;
-    final novoSaldoEstimado = widget.saldoTotal - valor;
-    final creditoEstimado = novoSaldoEstimado.isNegative
-        ? novoSaldoEstimado.abs()
-        : 0.0;
+    final valorDinheiro = _valorDinheiro;
+    final creditoUsado = _creditoUsado;
+    final totalAmortizar = _totalAmortizar;
+    final novoSaldoEstimado = max(0.0, widget.saldoTotal - totalAmortizar);
+    final creditoGerado = max(0.0, totalAmortizar - widget.saldoTotal);
+    final saldoCreditoRestante = max(0.0, widget.saldoCredito - creditoUsado + creditoGerado);
 
     return Container(
       width: double.infinity,
@@ -381,8 +444,19 @@ class _RecuperarPagamentoDialogState
           const Divider(height: 24, color: Colors.grey),
           _buildItemResumo('Cliente:', widget.clienteNome),
           _buildItemResumo(
-            'Valor Pago:',
-            DecimalFormatter.formatCurrency(valor),
+            'Dinheiro Recebido:',
+            DecimalFormatter.formatCurrency(valorDinheiro),
+            valorDestacado: true,
+          ),
+          if (creditoUsado > 0)
+            _buildItemResumo(
+              'Crédito Utilizado:',
+              DecimalFormatter.formatCurrency(creditoUsado),
+              corValor: Colors.orange,
+            ),
+          _buildItemResumo(
+            'Total a Abater:',
+            DecimalFormatter.formatCurrency(totalAmortizar),
             valorDestacado: true,
           ),
           _buildItemResumo(
@@ -391,15 +465,13 @@ class _RecuperarPagamentoDialogState
           ),
           _buildItemResumo(
             'Novo Saldo Devedor:',
-            DecimalFormatter.formatCurrency(
-              novoSaldoEstimado.isNegative ? 0.0 : novoSaldoEstimado,
-            ),
+            DecimalFormatter.formatCurrency(novoSaldoEstimado),
             corValor: Colors.green[300],
           ),
-          if (creditoEstimado > 0)
+          if (saldoCreditoRestante > 0)
             _buildItemResumo(
-              'Crédito para o Cliente:',
-              DecimalFormatter.formatCurrency(creditoEstimado),
+              'Saldo Positivo Restante:',
+              DecimalFormatter.formatCurrency(saldoCreditoRestante),
               corValor: Colors.orange,
             ),
         ],
@@ -435,15 +507,17 @@ class _RecuperarPagamentoDialogState
   }
 
   Widget _buildResultado() {
-    final valorPago = _valorResultado('valor_pago');
+    final valorPago = _valorResultado('valor_pago', alternativas: ['valor_dinheiro']);
+    final creditoUtilizado = _valorResultado('credito_utilizado');
     final valorAmortizado = _valorResultado(
       'saldo_vendas_amortizado',
-      alternativas: ['valor_amortizado'],
+      alternativas: ['valor_amortizado', 'valor_amortizado_total'],
     );
     final creditoGerado = _valorResultado(
       'credito_gerado',
       alternativas: ['saldo_troco_credito'],
     );
+    final novoSaldoCredito = _valorResultado('novo_saldo_credito');
 
     return Container(
       width: double.infinity,
@@ -462,7 +536,14 @@ class _RecuperarPagamentoDialogState
             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
           ),
           const SizedBox(height: 8),
-          Text('Total Recebido: ${DecimalFormatter.formatCurrency(valorPago)}'),
+          Text('Dinheiro Recebido: ${DecimalFormatter.formatCurrency(valorPago)}'),
+          if (creditoUtilizado > 0) ...[
+            const SizedBox(height: 4),
+            Text(
+              'Crédito Utilizado: ${DecimalFormatter.formatCurrency(creditoUtilizado)}',
+              style: const TextStyle(color: Colors.orange),
+            ),
+          ],
           const SizedBox(height: 4),
           Text(
             'Aplicado nas Vendas: ${DecimalFormatter.formatCurrency(valorAmortizado)}',
@@ -475,6 +556,13 @@ class _RecuperarPagamentoDialogState
                 color: Colors.orange,
                 fontWeight: FontWeight.bold,
               ),
+            ),
+          ],
+          if (novoSaldoCredito > 0) ...[
+            const SizedBox(height: 4),
+            Text(
+              'Saldo Positivo Atual: ${DecimalFormatter.formatCurrency(novoSaldoCredito)}',
+              style: const TextStyle(color: Colors.orange),
             ),
           ],
         ],

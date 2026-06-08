@@ -20,19 +20,16 @@ class PagamentosController extends StateNotifier<AsyncValue<Map<String, dynamic>
   /// recarrega a lista de clientes para manter o dashboard 100% atualizado.
   Future<Map<String, dynamic>?> registrarPagamentoCascata({
     required String clienteId,
-    required double valor,
+    required double valorDinheiro,
+    double valorCredito = 0,
   }) async {
     state = const AsyncValue.loading();
     try {
-      print('[PagamentosController] Iniciando pagamento em cascata');
-      print('[PagamentosController] clienteId: $clienteId, valor: $valor');
-      
       final resultado = await _repository.registrarPagamentoCascata(
         clienteId: clienteId,
-        valor: valor,
+        valorDinheiro: valorDinheiro,
+        valorCredito: valorCredito,
       );
-
-      print('[PagamentosController] Pagamento processado com sucesso: $resultado');
 
       // Invalida e força o recarregamento das vendas do cliente afetado
       _ref.invalidate(vendasDoClienteProvider(clienteId));
@@ -46,9 +43,6 @@ class PagamentosController extends StateNotifier<AsyncValue<Map<String, dynamic>
       state = AsyncValue.data(resultado);
       return resultado;
     } catch (e, stack) {
-      print('[PagamentosController] ERRO ao processar pagamento:');
-      print('[PagamentosController] Error: $e');
-      print('[PagamentosController] Stack: $stack');
       state = AsyncValue.error(e, stack);
       return null;
     }

@@ -59,6 +59,16 @@ class AuthController extends StateNotifier<AsyncValue<User?>> {
     }
   }
 
+  /// Envia email de redefinição de senha sem alterar o estado de autenticação.
+  Future<bool> enviarEmailRedefinicaoSenha(String email) async {
+    try {
+      await _repository.resetPassword(email: email);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Faz logout do usuário atual
   Future<void> logout() async {
     try {

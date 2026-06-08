@@ -132,6 +132,7 @@ Qualquer dúvida estamos à disposição. Obrigado pela preferência!
     required double saldoAtual,
     double? valorAmortizado,
     double creditoGerado = 0,
+    double creditoUtilizado = 0,
   }) {
     final formatadorMoeda = NumberFormat.simpleCurrency(locale: 'pt_BR');
     final formatadorData = DateFormat('dd/MM/yyyy');
@@ -150,7 +151,12 @@ Qualquer dúvida estamos à disposição. Obrigado pela preferência!
     buffer.writeln();
     buffer.writeln('═════════════════════════════');
     buffer.writeln('📋 *Detalhes do Recebimento:*');
-    buffer.writeln('• Valor recebido: ${formatadorMoeda.format(valorPago)}');
+    buffer.writeln('• Valor recebido em dinheiro: ${formatadorMoeda.format(valorPago)}');
+    if (creditoUtilizado > 0) {
+      buffer.writeln(
+        '• Crédito utilizado: ${formatadorMoeda.format(creditoUtilizado)}',
+      );
+    }
     if (valorUsadoNasVendas != valorPago || creditoGerado > 0) {
       buffer.writeln(
         '• Valor usado para quitar vendas: ${formatadorMoeda.format(valorUsadoNasVendas)}',
