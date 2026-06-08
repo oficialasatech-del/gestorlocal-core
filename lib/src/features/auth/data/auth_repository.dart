@@ -81,7 +81,7 @@ class AuthRepository {
     try {
       await _supabase.auth.resetPasswordForEmail(
         email,
-        redirectTo: 'creditolocal://reset-password',
+        redirectTo: 'https://oficialasatech-del.github.io/gestorlocal-core/',
       );
     } catch (e) {
       throw AuthenticationException('Erro ao enviar email de reset: $e');
