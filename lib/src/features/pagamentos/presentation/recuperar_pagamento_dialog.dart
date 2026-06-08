@@ -42,6 +42,7 @@ class _RecuperarPagamentoDialogState
   bool _confirmandoResumo = false;
   late bool _usarCredito;
   Map<String, dynamic>? _resultadoAmortizacao;
+  String? _erroAtual;
 
   @override
   void initState() {
@@ -66,16 +67,18 @@ class _RecuperarPagamentoDialogState
 
   void _avancarParaResumo() {
     if (_valorDinheiro < 0) {
-      _mostrarErro('Valor inválido');
+      setState(() => _erroAtual = 'Valor inválido.');
       return;
     }
 
     if (_totalAmortizar <= 0) {
-      _mostrarErro('Informe um valor em dinheiro ou use o saldo positivo');
+      setState(() =>
+          _erroAtual = 'Informe um valor em dinheiro ou use o saldo positivo.');
       return;
     }
 
     setState(() {
+      _erroAtual = null;
       _confirmandoResumo = true;
     });
   }
@@ -84,7 +87,10 @@ class _RecuperarPagamentoDialogState
     final valorDinheiro = _valorDinheiro;
     final valorCredito = _creditoUsado;
 
-    setState(() => _processando = true);
+    setState(() {
+      _processando = true;
+      _erroAtual = null;
+    });
 
     try {
       final resultado = await ref
@@ -95,6 +101,8 @@ class _RecuperarPagamentoDialogState
             valorCredito: valorCredito,
           );
 
+      if (!mounted) return;
+
       if (resultado != null) {
         setState(() {
           _resultadoAmortizacao = resultado;
@@ -102,29 +110,19 @@ class _RecuperarPagamentoDialogState
           _controladorValor.clear();
         });
       } else {
-        if (mounted) {
-          _mostrarErro('Falha ao processar pagamento (resultado nulo)');
-        }
+        setState(() =>
+            _erroAtual = 'Pagamento não processado. Tente novamente.');
       }
     } catch (e) {
       if (mounted) {
-        _mostrarErro('Erro ao processar: $e');
+        final mensagem = e.toString().replaceFirst('Exception: ', '');
+        setState(() => _erroAtual = mensagem);
       }
     } finally {
       if (mounted) {
         setState(() => _processando = false);
       }
     }
-  }
-
-  void _mostrarErro(String mensagem) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(mensagem),
-        backgroundColor: Colors.red.shade600,
-        duration: const Duration(seconds: 3),
-      ),
-    );
   }
 
   double _valorResultado(String chave, {List<String> alternativas = const []}) {
@@ -176,10 +174,10 @@ class _RecuperarPagamentoDialogState
       if (await canLaunchUrl(Uri.parse(url))) {
         await launchUrl(Uri.parse(url));
       } else {
-        _mostrarErro('Não foi possível abrir o WhatsApp');
+        if (mounted) setState(() => _erroAtual = 'Não foi possível abrir o WhatsApp.');
       }
     } catch (e) {
-      _mostrarErro('Erro ao enviar: $e');
+      if (mounted) setState(() => _erroAtual = 'Erro ao enviar recibo: $e');
     }
   }
 
@@ -218,6 +216,33 @@ class _RecuperarPagamentoDialogState
                 _buildTelaResumo()
               else
                 _buildFormulario(),
+              if (_erroAtual != null) ...[
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: Colors.red.shade900.withValues(alpha: 0.3),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.red.shade700),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.error_outline,
+                          color: Colors.redAccent, size: 18),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _erroAtual!,
+                          style: const TextStyle(
+                              color: Colors.redAccent, fontSize: 13),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 20),
               _buildBotoes(context),
             ],
