@@ -69,6 +69,16 @@ class AuthController extends StateNotifier<AsyncValue<User?>> {
     }
   }
 
+  /// Altera a senha do usuário atual (funciona tanto em recovery quanto quando logado).
+  Future<bool> changePassword({required String newPassword}) async {
+    try {
+      await _repository.changePassword(newPassword: newPassword);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Faz logout do usuário atual
   Future<void> logout() async {
     try {
@@ -124,4 +134,10 @@ final currentUserProvider = Provider<User?>((ref) {
         data: (user) => user,
         orElse: () => null,
       );
+});
+
+/// Stream de eventos de autenticação do Supabase (usado para detectar passwordRecovery)
+final authStateStreamProvider = StreamProvider<AuthState>((ref) {
+  final supabase = ref.watch(supabaseClientProvider);
+  return supabase.auth.onAuthStateChange;
 });

@@ -10,6 +10,8 @@ import 'features/whatsapp/presentation/notificar_whatsapp_screen.dart';
 import 'features/auth/presentation/login_screen.dart';
 import 'features/auth/presentation/signup_screen.dart';
 import 'features/auth/presentation/auth_controller.dart';
+import 'features/auth/presentation/change_password_screen.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'features/dashboard/presentation/dashboard_controller.dart';
 import 'core/providers/connectivity_provider.dart';
 
@@ -107,6 +109,7 @@ class App extends ConsumerWidget {
         '/home': (context) => const DashboardMockScreen(),
         '/login': (context) => const LoginScreen(),
         '/signup': (context) => const SignupScreen(),
+        '/change-password': (context) => const ChangePasswordScreen(),
       },
     );
   }
@@ -122,19 +125,28 @@ class AuthGate extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final authState = ref.watch(authControllerProvider);
 
+    // Detecta evento de recuperação de senha via deep link e abre a tela de nova senha
+    ref.listen<AsyncValue<AuthState>>(authStateStreamProvider, (_, next) {
+      next.whenData((state) {
+        if (state.event == AuthChangeEvent.passwordRecovery) {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const ChangePasswordScreen()),
+          );
+        }
+      });
+    });
+
     return authState.when(
       loading: () => const Scaffold(
         body: Center(
           child: CircularProgressIndicator(),
         ),
       ),
-      error: (error, _) => const LoginScreen(), // Erro = não autenticado
+      error: (error, _) => const LoginScreen(),
       data: (user) {
         if (user != null) {
-          // Usuário autenticado, mostra dashboard
           return const DashboardMockScreen();
         } else {
-          // Não autenticado, mostra login
           return const LoginScreen();
         }
       },
@@ -208,6 +220,13 @@ class DashboardMockScreen extends ConsumerWidget {
         title: const Text('Dashboard'),
         centerTitle: false,
         actions: [
+          IconButton(
+            icon: const Icon(Icons.lock_reset_rounded),
+            tooltip: 'Alterar Senha',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const ChangePasswordScreen()),
+            ),
+          ),
           IconButton(
             icon: const Icon(Icons.logout_rounded),
             tooltip: 'Sair',

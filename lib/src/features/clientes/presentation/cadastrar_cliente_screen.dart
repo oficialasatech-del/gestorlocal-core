@@ -165,7 +165,7 @@ class _CadastrarClienteScreenState extends ConsumerState<CadastrarClienteScreen>
                   ),
                   validator: (value) {
                     if (value != null && value.trim().isNotEmpty) {
-                      final emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+\$');
+                      final emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
                       if (!emailPattern.hasMatch(value.trim())) {
                         return 'Informe um email válido ou deixe em branco.';
                       }

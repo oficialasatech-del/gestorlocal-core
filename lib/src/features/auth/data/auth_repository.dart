@@ -76,12 +76,26 @@ class AuthRepository {
     return _supabase.auth.onAuthStateChange;
   }
 
-  /// Envia email de reset de senha
+  /// Envia email de reset de senha com redirect para o app via deep link
   Future<void> resetPassword({required String email}) async {
     try {
-      await _supabase.auth.resetPasswordForEmail(email);
+      await _supabase.auth.resetPasswordForEmail(
+        email,
+        redirectTo: 'creditolocal://reset-password',
+      );
     } catch (e) {
       throw AuthenticationException('Erro ao enviar email de reset: $e');
+    }
+  }
+
+  /// Altera a senha do usuário autenticado
+  Future<void> changePassword({required String newPassword}) async {
+    try {
+      await _supabase.auth.updateUser(
+        UserAttributes(password: newPassword),
+      );
+    } catch (e) {
+      throw AuthenticationException('Erro ao alterar senha: $e');
     }
   }
 }

@@ -115,9 +115,9 @@ class ClientesController extends StateNotifier<AsyncValue<List<Map<String, dynam
         userId: clienteAtual['user_id'] as String,
         nome: nome,
         telefone: telefone,
-        telefoneAlternativo: clienteAtual['telefone_secundario'] as String? ?? telefoneAlternativo,
-        email: clienteAtual['email'] as String? ?? email,
-        endereco: clienteAtual['endereco'] as String? ?? endereco,
+        telefoneAlternativo: telefoneAlternativo,
+        email: email,
+        endereco: endereco,
         status: clienteAtual['status'] ?? 'ativo',
         createdAt: _parseDateTime(clienteAtual['created_at']),
       );
