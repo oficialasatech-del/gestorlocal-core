@@ -32,7 +32,7 @@ class _RegistrarVendaScreenState extends ConsumerState<RegistrarVendaScreen> {
   final _descricaoController = TextEditingController();
   final _quantidadeController = TextEditingController(text: '1');
   final _valorController = TextEditingController();
-  final _jurosController = TextEditingController(text: '0');
+  final _jurosController = TextEditingController();
   
   int _numeroParcelas = 1;
   DateTime _dataVencimento = DateTime.now().add(const Duration(days: 30)); // Vencimento padrão de 30 dias

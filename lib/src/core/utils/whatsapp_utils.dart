@@ -122,6 +122,101 @@ Qualquer dúvida estamos à disposição. Obrigado pela preferência!
     return buffer.toString();
   }
 
+  /// Constrói uma mensagem de confirmação de lançamento de empréstimo.
+  static String formatarMensagemEmprestimo({
+    required String comercianteNome,
+    required String clienteNome,
+    required String descricao,
+    required double valorPrincipal,
+    required double percentualJuros,
+    required double jurosCiclo,
+    required double totalAReceber,
+    required DateTime vencimento,
+  }) {
+    final formatadorMoeda = NumberFormat.simpleCurrency(locale: 'pt_BR');
+    final formatadorData = DateFormat('dd/MM/yyyy');
+
+    return '''
+Olá, $clienteNome! 🏪 *Comprovante de Empréstimo - $comercianteNome*
+
+Registramos um novo empréstimo:
+
+📝 *Referência:* $descricao
+💵 *Valor emprestado:* ${formatadorMoeda.format(valorPrincipal)}
+📈 *Juros:* ${percentualJuros.toStringAsFixed(percentualJuros.truncateToDouble() == percentualJuros ? 0 : 2)}% (${formatadorMoeda.format(jurosCiclo)})
+💰 *Total a pagar no vencimento:* ${formatadorMoeda.format(totalAReceber)}
+📅 *Vencimento:* ${formatadorData.format(vencimento)}
+
+No vencimento você pode quitar o total ou pagar apenas os juros para renovar por mais 30 dias. Qualquer dúvida, estamos à disposição!
+''';
+  }
+
+  /// Constrói o recibo de um recebimento de empréstimo.
+  /// [tipo] esperado: 'total', 'juros' ou 'juros_abatimento'.
+  static String formatarMensagemReciboEmprestimo({
+    required String comercianteNome,
+    required String clienteNome,
+    required String tipo,
+    required double jurosPago,
+    required double principalAbatido,
+    required double valorRecebido,
+    required double novoPrincipal,
+    required double novoTotalAReceber,
+    required DateTime dataRecebimento,
+    required DateTime novoVencimento,
+    required bool quitado,
+  }) {
+    final formatadorMoeda = NumberFormat.simpleCurrency(locale: 'pt_BR');
+    final formatadorData = DateFormat('dd/MM/yyyy');
+
+    final buffer = StringBuffer();
+    buffer.writeln('Olá, $clienteNome! 💸');
+    buffer.writeln();
+    buffer.writeln('*Recibo de Empréstimo - $comercianteNome*');
+    buffer.writeln();
+    buffer.writeln(
+      'Recebemos hoje, *${formatadorData.format(dataRecebimento)}*, o valor de:',
+    );
+    buffer.writeln();
+    buffer.writeln('💰 *${formatadorMoeda.format(valorRecebido)}*');
+    buffer.writeln();
+    buffer.writeln('═════════════════════════════');
+    buffer.writeln('📋 *Detalhes do Recebimento:*');
+    if (jurosPago > 0) {
+      buffer.writeln('• Juros pagos: ${formatadorMoeda.format(jurosPago)}');
+    }
+    if (principalAbatido > 0) {
+      buffer.writeln(
+        '• Abatido do valor emprestado: ${formatadorMoeda.format(principalAbatido)}',
+      );
+    }
+    buffer.writeln('• Data: ${formatadorData.format(dataRecebimento)}');
+    buffer.writeln('═════════════════════════════');
+    buffer.writeln();
+
+    if (quitado) {
+      buffer.writeln('🎉 *Empréstimo totalmente quitado! Obrigado!*');
+    } else {
+      buffer.writeln('📊 *Situação do Empréstimo:*');
+      buffer.writeln(
+        '• Valor em aberto: ${formatadorMoeda.format(novoPrincipal)}',
+      );
+      buffer.writeln(
+        '• Total a pagar no próximo vencimento: ${formatadorMoeda.format(novoTotalAReceber)}',
+      );
+      buffer.writeln(
+        '• Novo vencimento: ${formatadorData.format(novoVencimento)}',
+      );
+      buffer.writeln();
+      buffer.writeln('Empréstimo renovado por mais 30 dias.');
+    }
+
+    buffer.writeln();
+    buffer.writeln('Obrigado pela confiança! 🙏');
+
+    return buffer.toString();
+  }
+
   /// Constrói uma mensagem de recibo de pagamento formal.
   static String formatarMensagemReciboPagamento({
     required String comercianteNome,

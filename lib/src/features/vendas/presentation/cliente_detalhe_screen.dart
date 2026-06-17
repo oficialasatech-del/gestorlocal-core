@@ -8,6 +8,10 @@ import '../../pagamentos/presentation/recuperar_pagamento_dialog.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../clientes/presentation/clientes_controller.dart';
 import '../../clientes/presentation/editar_cliente_screen.dart';
+import '../../emprestimos/domain/emprestimo.dart';
+import '../../emprestimos/presentation/emprestimos_controller.dart';
+import '../../emprestimos/presentation/registrar_emprestimo_screen.dart';
+import '../../emprestimos/presentation/receber_emprestimo_dialog.dart';
 
 class ClienteDetalheScreen extends ConsumerStatefulWidget {
   final String clienteId;
@@ -53,7 +57,6 @@ class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
     super.dispose();
   }
 
-  /// Abre dialog elegante para registrar pagamento em cascata
   void _exibirDialogReceberPagamento(
     double saldoTotal,
     double saldoCredito,
@@ -251,14 +254,122 @@ class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
     );
   }
 
+  /// Roteamento inteligente do botão "Receber":
+  /// - só fiado → cascata direto
+  /// - só empréstimo (1) → receber direto
+  /// - só empréstimo (N) → seleção
+  /// - ambos → dialog de escolha
+  void _exibirRecebimento({
+    required double saldoFiados,
+    required double saldoCredito,
+    required List<Venda> vendas,
+    required List<Emprestimo> emprestimosAbertos,
+  }) {
+    final temFiado = saldoFiados > 0;
+    final temEmprestimo = emprestimosAbertos.isNotEmpty;
+
+    if (temFiado && !temEmprestimo) {
+      _exibirDialogReceberPagamento(saldoFiados, saldoCredito, vendas);
+    } else if (!temFiado && temEmprestimo) {
+      if (emprestimosAbertos.length == 1) {
+        _receberEmprestimo(emprestimosAbertos.first);
+      } else {
+        _exibirSelecaoEmprestimo(emprestimosAbertos);
+      }
+    } else {
+      _exibirDialogTipoRecebimento(
+        saldoFiados: saldoFiados,
+        saldoCredito: saldoCredito,
+        vendas: vendas,
+        emprestimosAbertos: emprestimosAbertos,
+      );
+    }
+  }
+
+  void _exibirDialogTipoRecebimento({
+    required double saldoFiados,
+    required double saldoCredito,
+    required List<Venda> vendas,
+    required List<Emprestimo> emprestimosAbertos,
+  }) {
+    final fmt = NumberFormat.simpleCurrency(locale: 'pt_BR');
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('O que deseja receber?'),
+        contentPadding: const EdgeInsets.symmetric(vertical: 8),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.receipt_long_rounded, color: Color(0xFF10B981)),
+              title: const Text('Fiado / Venda'),
+              subtitle: Text(fmt.format(saldoFiados)),
+              onTap: () {
+                Navigator.of(context).pop();
+                _exibirDialogReceberPagamento(saldoFiados, saldoCredito, vendas);
+              },
+            ),
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.handshake_outlined, color: Color(0xFFFB923C)),
+              title: const Text('Empréstimo'),
+              subtitle: Text('${emprestimosAbertos.length} em aberto'),
+              onTap: () {
+                Navigator.of(context).pop();
+                if (emprestimosAbertos.length == 1) {
+                  _receberEmprestimo(emprestimosAbertos.first);
+                } else {
+                  _exibirSelecaoEmprestimo(emprestimosAbertos);
+                }
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _exibirSelecaoEmprestimo(List<Emprestimo> emprestimosAbertos) {
+    final fmt = NumberFormat.simpleCurrency(locale: 'pt_BR');
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Selecionar empréstimo'),
+        contentPadding: const EdgeInsets.symmetric(vertical: 8),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: emprestimosAbertos
+              .map((emp) => ListTile(
+                    title: Text(
+                      emp.descricao,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    subtitle: Text('Total: ${fmt.format(emp.totalAReceber)}'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () {
+                      Navigator.of(context).pop();
+                      _receberEmprestimo(emp);
+                    },
+                  ))
+              .toList(),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final formatadorMoeda = NumberFormat.simpleCurrency(locale: 'pt_BR');
     final formatadorData = DateFormat('dd/MM/yyyy');
-    
+
+    // Cada provider é assistido UMA ÚNICA VEZ aqui em build()
     final estadoVendas = ref.watch(vendasDoClienteProvider(widget.clienteId));
     final clientesState = ref.watch(clientesControllerProvider);
+    final estadoEmprestimos = ref.watch(emprestimosDoClienteProvider(widget.clienteId));
+
     final saldoCredito = clientesState.when<double>(
       data: (clientes) {
         final cliente = clientes.firstWhere(
@@ -270,6 +381,23 @@ class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
       loading: () => 0.0,
       error: (_, __) => 0.0,
     );
+
+    // Saldos calculados a partir do valueOrNull — os cards sempre exibem algo
+    final vendas = estadoVendas.valueOrNull ?? [];
+    final saldoFiados = vendas.fold<double>(0.0, (soma, v) => soma + v.saldoDevedor);
+    final qtdFiadosAbertos = vendas.where((v) => v.saldoDevedor > 0).length;
+
+    final emprestimosAbertos = estadoEmprestimos.valueOrNull
+            ?.where((e) => e.status == StatusEmprestimo.aberto)
+            .toList() ??
+        [];
+    final saldoEmprestimos =
+        emprestimosAbertos.fold<double>(0.0, (soma, e) => soma + e.totalAReceber);
+    final qtdEmprestimosAbertos = emprestimosAbertos.length;
+
+    // Botão "Receber" ativo se há algo para receber e os dados já carregaram
+    final podeReceber =
+        estadoVendas.hasValue && (saldoFiados > 0 || qtdEmprestimosAbertos > 0);
 
     return Scaffold(
       appBar: AppBar(
@@ -293,7 +421,6 @@ class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
                   ),
                 ),
               );
-
               if (resultado == true) {
                 await _atualizarDadosDoCliente();
               }
@@ -304,12 +431,13 @@ class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // Cabeçalho e Ficha de Saldo
+            // ── Cabeçalho fixo ──────────────────────────────────────────
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 12.0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // Dados do cliente
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -324,22 +452,22 @@ class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
                               overflow: TextOverflow.ellipsis,
                             ),
                             const SizedBox(height: 4),
-                            Text(
-                              _telefone,
-                              style: theme.textTheme.bodyLarge,
-                            ),
-                            if (_telefoneAlternativo != null && _telefoneAlternativo!.isNotEmpty) ...[
+                            Text(_telefone, style: theme.textTheme.bodyLarge),
+                            if (_telefoneAlternativo != null &&
+                                _telefoneAlternativo!.isNotEmpty) ...[
                               const SizedBox(height: 4),
                               Text(
                                 'Alternativo: $_telefoneAlternativo',
-                                style: theme.textTheme.bodyMedium?.copyWith(color: Colors.grey[300]),
+                                style: theme.textTheme.bodyMedium
+                                    ?.copyWith(color: Colors.grey[300]),
                               ),
                             ],
                             if (_email != null && _email!.isNotEmpty) ...[
                               const SizedBox(height: 4),
                               Text(
                                 _email!,
-                                style: theme.textTheme.bodyMedium?.copyWith(color: Colors.grey[300]),
+                                style: theme.textTheme.bodyMedium
+                                    ?.copyWith(color: Colors.grey[300]),
                               ),
                             ],
                             if (_endereco != null && _endereco!.isNotEmpty) ...[
@@ -349,7 +477,8 @@ class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
                                 child: Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    const Icon(Icons.location_on_rounded, size: 16, color: Colors.lightBlueAccent),
+                                    const Icon(Icons.location_on_rounded,
+                                        size: 16, color: Colors.lightBlueAccent),
                                     const SizedBox(width: 6),
                                     Expanded(
                                       child: Text(
@@ -367,11 +496,15 @@ class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
                             if (saldoCredito > 0) ...[
                               const SizedBox(height: 8),
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 6),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF10B981).withOpacity(0.12),
+                                  color:
+                                      const Color(0xFF10B981).withValues(alpha: 0.12),
                                   borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(color: const Color(0xFF10B981).withOpacity(0.35)),
+                                  border: Border.all(
+                                      color: const Color(0xFF10B981)
+                                          .withValues(alpha: 0.35)),
                                 ),
                                 child: Text(
                                   'Saldo positivo: ${formatadorMoeda.format(saldoCredito)}',
@@ -387,7 +520,8 @@ class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
                       ),
                       Container(
                         decoration: BoxDecoration(
-                          color: theme.colorScheme.primary.withOpacity(0.1),
+                          color:
+                              theme.colorScheme.primary.withValues(alpha: 0.1),
                           shape: BoxShape.circle,
                         ),
                         padding: const EdgeInsets.all(12),
@@ -399,361 +533,707 @@ class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
-                  // Card de Saldo
-                  estadoVendas.when(
-                    loading: () => Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.surface,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: const Color(0xFF334155)),
-                      ),
-                      child: const CircularProgressIndicator(),
-                    ),
-                    error: (_, __) => Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.error.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Text(
-                        'Erro ao carregar saldo',
-                        style: TextStyle(color: theme.colorScheme.error),
-                      ),
-                    ),
-                    data: (vendas) {
-                      final saldoTotal = vendas.fold<double>(
-                        0,
-                        (soma, v) => soma + v.saldoDevedor,
-                      );
 
-                      return Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(20),
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: saldoTotal > 0
-                                ? [const Color(0xFFEF4444), const Color(0xFFF43F5E)]
-                                : [theme.colorScheme.primary, theme.colorScheme.secondary],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          borderRadius: BorderRadius.circular(20),
+                  const SizedBox(height: 14),
+
+                  // ── Dois cards lado a lado ───────────────────────────
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildMiniCard(
+                          label: 'FIADOS',
+                          valor: saldoFiados,
+                          qtd: qtdFiadosAbertos,
+                          corAtiva: const Color(0xFFEF4444),
+                          corInativa: theme.colorScheme.primary,
+                          formatador: formatadorMoeda,
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'SALDO DEVEDOR ATUAL',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white.withOpacity(0.8),
-                                letterSpacing: 1.2,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              formatadorMoeda.format(saldoTotal),
-                              style: const TextStyle(
-                                fontSize: 32,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                                letterSpacing: -0.5,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              saldoTotal > 0
-                                  ? '${vendas.where((v) => v.saldoDevedor > 0).length} conta(s) em aberto'
-                                  : 'Cliente em dia',
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: Colors.white.withOpacity(0.9),
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _buildMiniCard(
+                          label: 'EMPRÉSTIMOS',
+                          valor: saldoEmprestimos,
+                          qtd: qtdEmprestimosAbertos,
+                          corAtiva: const Color(0xFFFB923C),
+                          corInativa: const Color(0xFF475569),
+                          formatador: formatadorMoeda,
                         ),
-                      );
-                    },
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 16),
-                  // Botões de Ação
+
+                  const SizedBox(height: 12),
+
+                  // ── Botões de lançamento (igual tamanho) ─────────────
                   Row(
                     children: [
                       Expanded(
                         child: OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            padding: const EdgeInsets.symmetric(vertical: 13),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12)),
                             side: const BorderSide(color: Color(0xFF334155)),
                           ),
-                          icon: const Icon(Icons.add_shopping_cart_rounded, color: Color(0xFF10B981)),
-                          label: const Text('Lançar Fiado', style: TextStyle(color: Color(0xFFF1F5F9))),
+                          icon: const Icon(Icons.add_shopping_cart_rounded,
+                              color: Color(0xFF10B981), size: 18),
+                          label: const Text('Lançar Fiado',
+                              style: TextStyle(
+                                  color: Color(0xFFF1F5F9), fontSize: 13)),
                           onPressed: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (context) => RegistrarVendaScreen(
-                                  clienteId: widget.clienteId,
-                                  clienteNome: _nome,
-                                  clienteTelefone: _telefone,
-                                ),
+                            Navigator.of(context).push(MaterialPageRoute(
+                              builder: (context) => RegistrarVendaScreen(
+                                clienteId: widget.clienteId,
+                                clienteNome: _nome,
+                                clienteTelefone: _telefone,
                               ),
-                            );
+                            ));
                           },
                         ),
                       ),
-                      const SizedBox(width: 16),
+                      const SizedBox(width: 12),
                       Expanded(
-                        child: estadoVendas.when(
-                          loading: () => ElevatedButton.icon(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF10B981),
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                              elevation: 0,
-                            ),
-                            onPressed: null,
-                            icon: const Icon(Icons.payments_rounded, size: 20),
-                            label: const Text('Receber', style: TextStyle(fontWeight: FontWeight.bold)),
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 13),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12)),
+                            side: const BorderSide(color: Color(0xFF334155)),
                           ),
-                          error: (_, __) => ElevatedButton.icon(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF10B981),
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                              elevation: 0,
-                            ),
-                            onPressed: null,
-                            icon: const Icon(Icons.payments_rounded, size: 20),
-                            label: const Text('Receber', style: TextStyle(fontWeight: FontWeight.bold)),
-                          ),
-                          data: (vendas) {
-                            final saldoTotal = vendas.fold<double>(
-                              0,
-                              (soma, v) => soma + v.saldoDevedor,
-                            );
-                            return ElevatedButton.icon(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF10B981),
-                                foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(vertical: 14),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                elevation: 0,
+                          icon: const Icon(Icons.handshake_outlined,
+                              color: Color(0xFFFB923C), size: 18),
+                          label: const Text('Lançar Empréstimo',
+                              style: TextStyle(
+                                  color: Color(0xFFF1F5F9), fontSize: 13)),
+                          onPressed: () async {
+                            await Navigator.of(context).push(MaterialPageRoute(
+                              builder: (context) => RegistrarEmprestimoScreen(
+                                clienteId: widget.clienteId,
+                                clienteNome: _nome,
+                                clienteTelefone: _telefone,
                               ),
-                              onPressed: saldoTotal > 0
-                                  ? () => _exibirDialogReceberPagamento(
-                                        saldoTotal,
-                                        saldoCredito,
-                                        vendas,
-                                      )
-                                  : null,
-                              icon: const Icon(Icons.payments_rounded, size: 20),
-                              label: const Text('Receber', style: TextStyle(fontWeight: FontWeight.bold)),
-                            );
+                            ));
+                            // Atualiza a lista só depois da transição de retorno
+                            // terminar — evita relayout durante a animação de pop.
+                            if (mounted) {
+                              ref.invalidate(emprestimosDoClienteProvider(
+                                  widget.clienteId));
+                            }
                           },
                         ),
                       ),
                     ],
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
 
-            // Título Contas
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 24.0, vertical: 8.0),
-              child: Row(
-                children: [
-                  Icon(Icons.pending_actions_rounded, color: Color(0xFF64748B), size: 20),
-                  SizedBox(width: 8),
-                  Text(
-                    'Contas Pendentes / Histórico',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFFF1F5F9)),
+                  const SizedBox(height: 8),
+
+                  // ── Botão Receber (largura total) ─────────────────────
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF10B981),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12)),
+                        elevation: 0,
+                      ),
+                      onPressed: podeReceber
+                          ? () => _exibirRecebimento(
+                                saldoFiados: saldoFiados,
+                                saldoCredito: saldoCredito,
+                                vendas: vendas,
+                                emprestimosAbertos: emprestimosAbertos,
+                              )
+                          : null,
+                      icon: const Icon(Icons.payments_rounded, size: 20),
+                      label: const Text('Receber',
+                          style: TextStyle(fontWeight: FontWeight.bold)),
+                    ),
                   ),
                 ],
               ),
             ),
 
-            // Lista de Vendas
+            // ── Conteúdo rolável ─────────────────────────────────────────
+            // SingleChildScrollView + Column evita o assert do SliverMultiBoxAdaptor
+            // que ocorre quando filhos dinâmicos (AsyncValue.when) mudam de tipo
+            // entre frames após invalidação de provider.
             Expanded(
-              child: estadoVendas.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (erro, _) => Center(child: Text('Erro ao carregar vendas: $erro')),
-                data: (vendas) {
-                  if (vendas.isEmpty) {
-                    return Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Seção Empréstimos — recebe o estado já computado, sem double-watch
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                      child: _buildSecaoEmprestimos(
+                          estadoEmprestimos, formatadorMoeda, formatadorData),
+                    ),
+
+                    // Título Fiados
+                    const Padding(
+                      padding:
+                          EdgeInsets.symmetric(horizontal: 24.0, vertical: 8.0),
+                      child: Row(
                         children: [
-                          Icon(Icons.check_circle_outline_rounded,
-                              color: theme.colorScheme.primary.withOpacity(0.3), size: 64),
-                          const SizedBox(height: 12),
-                          const Text(
-                            'Nenhuma conta em aberto.',
-                            style: TextStyle(color: Colors.grey),
+                          Icon(Icons.pending_actions_rounded,
+                              color: Color(0xFF64748B), size: 20),
+                          SizedBox(width: 8),
+                          Text(
+                            'Fiados — Contas Pendentes / Histórico',
+                            style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16,
+                                color: Color(0xFFF1F5F9)),
                           ),
                         ],
                       ),
-                    );
-                  }
+                    ),
 
-                  return ListView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-                    itemCount: vendas.length,
-                    itemBuilder: (context, index) {
-                      final venda = vendas[index];
-                      
-                      return Container(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.surface,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: const Color(0xFF334155)),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    venda.descricao,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 14,
-                                      color: Color(0xFFF1F5F9),
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Row(
-                                    children: [
-                                      const Icon(Icons.add_circle_outline_rounded, color: Color(0xFF64748B), size: 12),
-                                      const SizedBox(width: 6),
-                                      Text(
-                                        'Aberta em: ${formatadorData.format(venda.createdAt)}',
-                                        style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Row(
-                                    children: [
-                                      const Icon(Icons.calendar_today_rounded, color: Color(0xFF64748B), size: 12),
-                                      const SizedBox(width: 6),
-                                      Text(
-                                        'Vence: ${formatadorData.format(venda.dataVencimento)}',
-                                        style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-                                      ),
-                                    ],
-                                  ),
-                                  if (venda.totalParcelas > 1) ...[
-                                    const SizedBox(height: 6),
-                                    Text(
-                                      'Parcela ${venda.numeroParcela}/${venda.totalParcelas}',
-                                      style: const TextStyle(fontSize: 12, color: Color(0xFF6366F1), fontWeight: FontWeight.w500),
-                                    ),
-                                  ],
-                                  if (venda.percentualJuros > 0) ...[
-                                    const SizedBox(height: 6),
-                                    Row(
-                                      children: [
-                                        const Icon(Icons.percent_rounded, color: Color(0xFFFB923C), size: 12),
-                                        const SizedBox(width: 6),
-                                        Text(
-                                          'Juros: ${venda.percentualJuros.toStringAsFixed(1)}%',
-                                          style: const TextStyle(fontSize: 12, color: Color(0xFFFB923C), fontWeight: FontWeight.w500),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            ),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                if (venda.status != StatusVenda.paga)
-                                  PopupMenuButton<String>(
-                                    iconSize: 20,
-                                    padding: EdgeInsets.zero,
-                                    icon: const Icon(Icons.more_vert,
-                                        size: 20, color: Color(0xFF64748B)),
-                                    onSelected: (value) {
-                                      if (value == 'editar') _editarVenda(venda);
-                                      if (value == 'cancelar') _cancelarVenda(venda);
-                                    },
-                                    itemBuilder: (_) => [
-                                      const PopupMenuItem(
-                                        value: 'editar',
-                                        child: Row(
-                                          children: [
-                                            Icon(Icons.edit_outlined, size: 18),
-                                            SizedBox(width: 8),
-                                            Text('Editar'),
-                                          ],
-                                        ),
-                                      ),
-                                      const PopupMenuItem(
-                                        value: 'cancelar',
-                                        child: Row(
-                                          children: [
-                                            Icon(Icons.cancel_outlined,
-                                                size: 18, color: Color(0xFFEF4444)),
-                                            SizedBox(width: 8),
-                                            Text('Cancelar venda',
-                                                style: TextStyle(color: Color(0xFFEF4444))),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  )
-                                else
-                                  const SizedBox(height: 28),
-                                Text(
-                                  formatadorMoeda.format(venda.saldoDevedor),
-                                  style: TextStyle(
-                                    color: venda.saldoDevedor > 0
-                                        ? const Color(0xFFEF4444)
-                                        : const Color(0xFF10B981),
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 15,
-                                  ),
-                                ),
-                                if (venda.saldoDevedor < venda.valorTotal &&
-                                    venda.saldoDevedor > 0)
-                                  Text(
-                                    'de ${formatadorMoeda.format(venda.valorTotal)}',
-                                    style: const TextStyle(
-                                        fontSize: 11, color: Color(0xFF64748B)),
-                                  ),
-                                const SizedBox(height: 4),
-                                _buildStatusBadge(venda.status),
-                              ],
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  );
-                },
+                    // Lista de Fiados
+                    _buildListaFiados(
+                        estadoVendas, vendas, formatadorMoeda, formatadorData, theme),
+                  ],
+                ),
               ),
             ),
           ],
         ),
       ),
     );
+  }
+
+  /// Card compacto para exibir saldo de fiados ou empréstimos.
+  Widget _buildMiniCard({
+    required String label,
+    required double valor,
+    required int qtd,
+    required Color corAtiva,
+    required Color corInativa,
+    required NumberFormat formatador,
+  }) {
+    final temDivida = valor > 0;
+    final cor = temDivida ? corAtiva : corInativa;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [cor, cor.withValues(alpha: 0.75)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 9,
+              fontWeight: FontWeight.bold,
+              color: Colors.white.withValues(alpha: 0.8),
+              letterSpacing: 1.0,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            formatador.format(valor),
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: Colors.white,
+              letterSpacing: -0.5,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            temDivida ? '$qtd conta(s)' : 'Em dia',
+            style: TextStyle(
+              fontSize: 11,
+              color: Colors.white.withValues(alpha: 0.9),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Lista de fiados extraída do build() para manter o código limpo.
+  Widget _buildListaFiados(
+    AsyncValue<List<Venda>> estadoVendas,
+    List<Venda> vendas,
+    NumberFormat formatadorMoeda,
+    DateFormat formatadorData,
+    ThemeData theme,
+  ) {
+    return estadoVendas.when(
+      loading: () => const Padding(
+        padding: EdgeInsets.symmetric(vertical: 40),
+        child: Center(child: CircularProgressIndicator()),
+      ),
+      error: (erro, _) => Padding(
+        padding: const EdgeInsets.all(24),
+        child: Center(child: Text('Erro ao carregar vendas: $erro')),
+      ),
+      data: (_) {
+        if (vendas.isEmpty) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 40),
+            child: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.check_circle_outline_rounded,
+                      color: theme.colorScheme.primary.withValues(alpha: 0.3),
+                      size: 64),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Nenhum fiado em aberto.',
+                    style: TextStyle(color: Colors.grey),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+          child: Column(
+            children: vendas
+                .map((venda) => Container(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surface,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: const Color(0xFF334155)),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  venda.descricao,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 14,
+                                    color: Color(0xFFF1F5F9),
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                const SizedBox(height: 6),
+                                Row(
+                                  children: [
+                                    const Icon(Icons.add_circle_outline_rounded,
+                                        color: Color(0xFF64748B), size: 12),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      'Aberta em: ${formatadorData.format(venda.createdAt)}',
+                                      style: const TextStyle(
+                                          fontSize: 12,
+                                          color: Color(0xFF64748B)),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                Row(
+                                  children: [
+                                    const Icon(Icons.calendar_today_rounded,
+                                        color: Color(0xFF64748B), size: 12),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      'Vence: ${formatadorData.format(venda.dataVencimento)}',
+                                      style: const TextStyle(
+                                          fontSize: 12,
+                                          color: Color(0xFF64748B)),
+                                    ),
+                                  ],
+                                ),
+                                if (venda.totalParcelas > 1) ...[
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    'Parcela ${venda.numeroParcela}/${venda.totalParcelas}',
+                                    style: const TextStyle(
+                                        fontSize: 12,
+                                        color: Color(0xFF6366F1),
+                                        fontWeight: FontWeight.w500),
+                                  ),
+                                ],
+                                if (venda.percentualJuros > 0) ...[
+                                  const SizedBox(height: 6),
+                                  Row(
+                                    children: [
+                                      const Icon(Icons.percent_rounded,
+                                          color: Color(0xFFFB923C), size: 12),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        'Juros: ${venda.percentualJuros.toStringAsFixed(1)}%',
+                                        style: const TextStyle(
+                                            fontSize: 12,
+                                            color: Color(0xFFFB923C),
+                                            fontWeight: FontWeight.w500),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              if (venda.status != StatusVenda.paga)
+                                PopupMenuButton<String>(
+                                  iconSize: 20,
+                                  padding: EdgeInsets.zero,
+                                  icon: const Icon(Icons.more_vert,
+                                      size: 20, color: Color(0xFF64748B)),
+                                  onSelected: (value) {
+                                    if (value == 'editar') _editarVenda(venda);
+                                    if (value == 'cancelar') _cancelarVenda(venda);
+                                  },
+                                  itemBuilder: (_) => [
+                                    const PopupMenuItem(
+                                      value: 'editar',
+                                      child: Row(
+                                        children: [
+                                          Icon(Icons.edit_outlined, size: 18),
+                                          SizedBox(width: 8),
+                                          Text('Editar'),
+                                        ],
+                                      ),
+                                    ),
+                                    const PopupMenuItem(
+                                      value: 'cancelar',
+                                      child: Row(
+                                        children: [
+                                          Icon(Icons.cancel_outlined,
+                                              size: 18,
+                                              color: Color(0xFFEF4444)),
+                                          SizedBox(width: 8),
+                                          Text('Cancelar venda',
+                                              style: TextStyle(
+                                                  color: Color(0xFFEF4444))),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              else
+                                const SizedBox(height: 28),
+                              Text(
+                                formatadorMoeda.format(venda.saldoDevedor),
+                                style: TextStyle(
+                                  color: venda.saldoDevedor > 0
+                                      ? const Color(0xFFEF4444)
+                                      : const Color(0xFF10B981),
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 15,
+                                ),
+                              ),
+                              if (venda.saldoDevedor < venda.valorTotal &&
+                                  venda.saldoDevedor > 0)
+                                Text(
+                                  'de ${formatadorMoeda.format(venda.valorTotal)}',
+                                  style: const TextStyle(
+                                      fontSize: 11, color: Color(0xFF64748B)),
+                                ),
+                              const SizedBox(height: 4),
+                              _buildStatusBadge(venda.status),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ))
+                .toList(),
+          ),
+        );
+      },
+    );
+  }
+
+  /// Seção de empréstimos. Recebe o estado já assistido em build() — sem double-watch.
+  Widget _buildSecaoEmprestimos(
+    AsyncValue<List<Emprestimo>> estadoEmprestimos,
+    NumberFormat formatadorMoeda,
+    DateFormat formatadorData,
+  ) {
+    return estadoEmprestimos.when(
+      loading: () => const Padding(
+        padding: EdgeInsets.symmetric(vertical: 16),
+        child: Center(child: CircularProgressIndicator()),
+      ),
+      error: (erro, _) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Text(
+          'Erro ao carregar empréstimos: $erro',
+          style: const TextStyle(color: Color(0xFFEF4444), fontSize: 12),
+        ),
+      ),
+      data: (emprestimos) {
+        if (emprestimos.isEmpty) return const SizedBox.shrink();
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: 20),
+            const Row(
+              children: [
+                Icon(Icons.handshake_outlined,
+                    color: Color(0xFFFB923C), size: 20),
+                SizedBox(width: 8),
+                Text(
+                  'Empréstimos',
+                  style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                      color: Color(0xFFF1F5F9)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            ...emprestimos.map(
+              (emp) =>
+                  _buildCardEmprestimo(emp, formatadorMoeda, formatadorData),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildCardEmprestimo(
+    Emprestimo emp,
+    NumberFormat formatadorMoeda,
+    DateFormat formatadorData,
+  ) {
+    final theme = Theme.of(context);
+    final quitado = emp.status == StatusEmprestimo.quitado;
+    final vencido = emp.estaVencido;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: vencido ? const Color(0xFFEF4444) : const Color(0xFF334155),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  emp.descricao,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                    color: Color(0xFFF1F5F9),
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (!quitado)
+                PopupMenuButton<String>(
+                  iconSize: 20,
+                  padding: EdgeInsets.zero,
+                  icon: const Icon(Icons.more_vert,
+                      size: 20, color: Color(0xFF64748B)),
+                  onSelected: (value) {
+                    if (value == 'cancelar') _cancelarEmprestimo(emp);
+                  },
+                  itemBuilder: (_) => [
+                    const PopupMenuItem(
+                      value: 'cancelar',
+                      child: Row(
+                        children: [
+                          Icon(Icons.cancel_outlined,
+                              size: 18, color: Color(0xFFEF4444)),
+                          SizedBox(width: 8),
+                          Text('Cancelar empréstimo',
+                              style: TextStyle(color: Color(0xFFEF4444))),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          _linhaEmprestimo('Valor em aberto:',
+              formatadorMoeda.format(emp.valorPrincipalAtual)),
+          if (!quitado) ...[
+            const SizedBox(height: 4),
+            _linhaEmprestimo(
+              'Juros (${emp.percentualJuros.toStringAsFixed(0)}%):',
+              formatadorMoeda.format(emp.jurosCicloAtual),
+              cor: const Color(0xFFFB923C),
+            ),
+            const SizedBox(height: 4),
+            _linhaEmprestimo(
+              'Total a receber:',
+              formatadorMoeda.format(emp.totalAReceber),
+              destaque: true,
+            ),
+            const SizedBox(height: 4),
+            _linhaEmprestimo(
+              'Vencimento:',
+              formatadorData.format(emp.dataVencimento),
+              cor: vencido
+                  ? const Color(0xFFEF4444)
+                  : const Color(0xFF94A3B8),
+            ),
+          ],
+          const SizedBox(height: 10),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _buildBadgeEmprestimo(emp),
+              if (!quitado)
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF10B981),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 8),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10)),
+                    elevation: 0,
+                  ),
+                  onPressed: () => _receberEmprestimo(emp),
+                  icon: const Icon(Icons.payments_rounded, size: 18),
+                  label: const Text('Receber',
+                      style: TextStyle(fontWeight: FontWeight.bold)),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _linhaEmprestimo(String label, String valor,
+      {Color? cor, bool destaque = false}) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(label,
+            style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+        Text(
+          valor,
+          style: TextStyle(
+            fontSize: destaque ? 15 : 12,
+            fontWeight: destaque ? FontWeight.bold : FontWeight.w500,
+            color: cor ??
+                (destaque
+                    ? const Color(0xFFEF4444)
+                    : const Color(0xFFF1F5F9)),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBadgeEmprestimo(Emprestimo emp) {
+    String texto;
+    Color cor;
+    if (emp.status == StatusEmprestimo.quitado) {
+      texto = 'Quitado';
+      cor = const Color(0xFF10B981);
+    } else if (emp.estaVencido) {
+      texto = 'Vencido';
+      cor = const Color(0xFFEF4444);
+    } else {
+      texto = 'Em aberto';
+      cor = const Color(0xFFFB923C);
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: cor.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: cor.withValues(alpha: 0.3), width: 1),
+      ),
+      child: Text(
+        texto,
+        style:
+            TextStyle(color: cor, fontWeight: FontWeight.bold, fontSize: 11),
+      ),
+    );
+  }
+
+  void _receberEmprestimo(Emprestimo emp) {
+    showDialog(
+      context: context,
+      builder: (context) => ReceberEmprestimoDialog(
+        emprestimo: emp,
+        clienteNome: _nome,
+        clienteTelefone: _telefone,
+      ),
+    );
+  }
+
+  Future<void> _cancelarEmprestimo(Emprestimo emp) async {
+    final confirmado = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Cancelar empréstimo'),
+        content: Text(
+          'Deseja cancelar "${emp.descricao}"?\nEsta ação não pode ser desfeita.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Voltar'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFEF4444),
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Confirmar cancelamento'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmado != true) return;
+
+    final sucesso = await ref
+        .read(emprestimosControllerProvider.notifier)
+        .cancelarEmprestimo(
+          emprestimoId: emp.id,
+          clienteId: widget.clienteId,
+        );
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(sucesso
+              ? 'Empréstimo cancelado.'
+              : 'Erro ao cancelar empréstimo.'),
+          backgroundColor:
+              sucesso ? const Color(0xFF10B981) : const Color(0xFFEF4444),
+        ),
+      );
+    }
   }
 
   Widget _buildStatusBadge(StatusVenda status) {
@@ -778,9 +1258,9 @@ class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
-        color: cor.withOpacity(0.1),
+        color: cor.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: cor.withOpacity(0.3), width: 1),
+        border: Border.all(color: cor.withValues(alpha: 0.3), width: 1),
       ),
       child: Text(
         texto,

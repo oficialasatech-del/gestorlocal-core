@@ -20,7 +20,8 @@ class ClienteRepository {
       final to = from + tamanhoPagina - 1;
       final response = await _supabase
           .from('clientes')
-          .select('*, vendas(saldo_devedor, data_vencimento)')
+          .select(
+              '*, vendas(saldo_devedor, data_vencimento), emprestimos(valor_principal_atual, juros_ciclo_atual, data_vencimento, status)')
           .eq('status', 'ativo')
           .order('nome', ascending: true)
           .range(from, to);

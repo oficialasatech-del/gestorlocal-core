@@ -294,10 +294,24 @@ class _ClientesListScreenState extends ConsumerState<ClientesListScreen> {
 
                       // Somar o saldo devedor das vendas associadas recebidas do join do Supabase
                       final vendas = cliente['vendas'] as List? ?? [];
-                      final saldoDevedor = vendas.fold<double>(
+                      final saldoVendas = vendas.fold<double>(
                         0.0,
                         (soma, v) => soma + (v['saldo_devedor'] as num).toDouble(),
                       );
+
+                      // Somar a exposição dos empréstimos em aberto (principal + juros do ciclo)
+                      final emprestimos = cliente['emprestimos'] as List? ?? [];
+                      final saldoEmprestimos = emprestimos
+                          .where((e) => e['status'] == 'aberto')
+                          .fold<double>(
+                            0.0,
+                            (soma, e) =>
+                                soma +
+                                ((e['valor_principal_atual'] as num?)?.toDouble() ?? 0.0) +
+                                ((e['juros_ciclo_atual'] as num?)?.toDouble() ?? 0.0),
+                          );
+
+                      final saldoDevedor = saldoVendas + saldoEmprestimos;
 
                       return Container(
                         margin: const EdgeInsets.only(bottom: 12),
