@@ -37,10 +37,18 @@ void main() async {
   debugPrint('ℹ️ Usando Supabase: ${supabaseUrl.replaceAll(RegExp(r'https://'), '').split('.')[0]}...');
 
   try {
-    // Inicialização do Supabase com as credenciais
+    // Inicialização do Supabase com as credenciais.
+    // authFlowType: implicit → o link de reset volta com #access_token no
+    // fragmento e o SDK cria a sessão direto do token (sem depender do
+    // code_verifier do PKCE, que costuma se perder no fluxo de deep link de
+    // recuperação de senha). Dispara o evento passwordRecovery que o AuthGate
+    // escuta para abrir a tela de nova senha.
     await Supabase.initialize(
       url: supabaseUrl,
       anonKey: supabaseAnonKey,
+      authOptions: const FlutterAuthClientOptions(
+        authFlowType: AuthFlowType.implicit,
+      ),
     );
     debugPrint('✅ Supabase inicializado com sucesso!');
   } catch (e) {
