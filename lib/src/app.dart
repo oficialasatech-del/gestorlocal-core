@@ -11,6 +11,7 @@ import 'features/auth/presentation/login_screen.dart';
 import 'features/auth/presentation/signup_screen.dart';
 import 'features/auth/presentation/auth_controller.dart';
 import 'features/auth/presentation/change_password_screen.dart';
+import 'features/relatorios/presentation/relatorio_screen.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'features/dashboard/presentation/dashboard_controller.dart';
 import 'core/providers/connectivity_provider.dart';
@@ -221,6 +222,13 @@ class DashboardMockScreen extends ConsumerWidget {
         centerTitle: false,
         actions: [
           IconButton(
+            icon: const Icon(Icons.picture_as_pdf_rounded),
+            tooltip: 'Relatório PDF',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const RelatorioScreen()),
+            ),
+          ),
+          IconButton(
             icon: const Icon(Icons.lock_reset_rounded),
             tooltip: 'Alterar Senha',
             onPressed: () => Navigator.of(context).push(
@@ -399,6 +407,20 @@ class DashboardMockScreen extends ConsumerWidget {
                     'Notificar WhatsApp',
                     'Enviar lembretes de saldo',
                     () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificarWhatsAppScreen())),
+                  ),
+                  _buildMenuCard(
+                    context,
+                    Icons.picture_as_pdf_rounded,
+                    'Relatório PDF',
+                    'Contas a receber em PDF',
+                    () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RelatorioScreen())),
+                  ),
+                  _buildMenuCard(
+                    context,
+                    Icons.storefront_rounded,
+                    'Minha Loja',
+                    'Dados e configurações',
+                    () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LojaScreen())),
                   ),
                 ],
               ),
