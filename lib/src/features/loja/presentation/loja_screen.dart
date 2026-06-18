@@ -5,6 +5,133 @@ import '../data/loja_repository.dart';
 import '../domain/loja.dart';
 import 'loja_controller.dart';
 
+Future<void> confirmarExclusaoConta(
+  BuildContext context,
+  WidgetRef ref,
+) async {
+  final confirmController = TextEditingController();
+  bool excluindo = false;
+
+  final confirmado = await showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setState) => AlertDialog(
+        backgroundColor: const Color(0xFF1E293B),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Row(
+          children: [
+            Icon(Icons.warning_amber_rounded, color: Color(0xFFEF4444)),
+            SizedBox(width: 8),
+            Text('Excluir Conta',
+                style: TextStyle(color: Color(0xFFEF4444), fontSize: 18)),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Esta ação é irreversível. Serão excluídos permanentemente:',
+              style: TextStyle(color: Color(0xFFF1F5F9)),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              '• Todos os clientes\n'
+              '• Todos os fiados e vendas\n'
+              '• Todos os pagamentos e empréstimos\n'
+              '• Dados da loja\n'
+              '• Sua conta de acesso',
+              style: TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
+            ),
+            const SizedBox(height: 20),
+            const Text(
+              'Digite EXCLUIR para confirmar:',
+              style: TextStyle(
+                  color: Color(0xFFF1F5F9), fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: confirmController,
+              autofocus: true,
+              style: const TextStyle(color: Color(0xFFF1F5F9)),
+              decoration: InputDecoration(
+                hintText: 'EXCLUIR',
+                hintStyle: const TextStyle(color: Color(0xFF475569)),
+                filled: true,
+                fillColor: const Color(0xFF0F172A),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: const BorderSide(color: Color(0xFF334155)),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: const BorderSide(color: Color(0xFF334155)),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide:
+                      const BorderSide(color: Color(0xFFEF4444), width: 2),
+                ),
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: excluindo ? null : () => Navigator.pop(ctx, false),
+            child: const Text('Cancelar',
+                style: TextStyle(color: Color(0xFF94A3B8))),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFEF4444),
+              foregroundColor: Colors.white,
+              minimumSize: Size.zero,
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            ),
+            onPressed: (confirmController.text == 'EXCLUIR' && !excluindo)
+                ? () async {
+                    setState(() => excluindo = true);
+                    Navigator.pop(ctx, true);
+                  }
+                : null,
+            child: excluindo
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                        strokeWidth: 2, color: Colors.white),
+                  )
+                : const Text('Excluir tudo'),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  confirmController.dispose();
+
+  if (confirmado != true || !context.mounted) return;
+
+  final ok = await ref.read(authControllerProvider.notifier).deleteAccount();
+
+  if (!context.mounted) return;
+
+  if (ok) {
+    Navigator.of(context).pushNamedAndRemoveUntil('/login', (_) => false);
+  } else {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Erro ao excluir conta. Tente novamente.'),
+        backgroundColor: Color(0xFFEF4444),
+      ),
+    );
+  }
+}
+
 class LojaScreen extends ConsumerStatefulWidget {
   const LojaScreen({super.key});
 
@@ -169,6 +296,37 @@ class _LojaScreenState extends ConsumerState<LojaScreen> {
                             )
                           : const Text('Salvar Loja'),
                     ),
+                    const SizedBox(height: 48),
+                    const Divider(color: Color(0xFF334155)),
+                    const SizedBox(height: 24),
+                    Text(
+                      'Zona de Perigo',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        color: const Color(0xFFEF4444),
+                        fontSize: 16,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'A exclusão de conta remove permanentemente todos os seus dados, clientes, fiados e empréstimos. Esta ação não pode ser desfeita.',
+                      style: TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
+                    ),
+                    const SizedBox(height: 16),
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.delete_forever_rounded,
+                          color: Color(0xFFEF4444)),
+                      label: const Text('Excluir minha conta',
+                          style: TextStyle(color: Color(0xFFEF4444))),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(48),
+                        side: const BorderSide(color: Color(0xFFEF4444)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onPressed: () => confirmarExclusaoConta(context, ref),
+                    ),
+                    const SizedBox(height: 24),
                   ],
                 ),
               ),

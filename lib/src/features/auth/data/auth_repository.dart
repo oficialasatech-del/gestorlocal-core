@@ -98,4 +98,16 @@ class AuthRepository {
       throw AuthenticationException('Erro ao alterar senha: $e');
     }
   }
+
+  /// Apaga permanentemente a conta e todos os dados do usuário autenticado.
+  /// A função SQL `delete_account` remove os dados em cascata e exclui o
+  /// registro em auth.users. O signOut encerra a sessão local.
+  Future<void> deleteAccount() async {
+    try {
+      await _supabase.rpc('delete_account');
+      await _supabase.auth.signOut();
+    } catch (e) {
+      throw AuthenticationException('Erro ao excluir conta: $e');
+    }
+  }
 }

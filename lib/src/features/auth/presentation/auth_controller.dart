@@ -89,6 +89,19 @@ class AuthController extends StateNotifier<AsyncValue<User?>> {
     }
   }
 
+  /// Exclui permanentemente a conta e todos os dados do usuário.
+  /// Retorna true se bem-sucedido, false caso contrário.
+  Future<bool> deleteAccount() async {
+    try {
+      await _repository.deleteAccount();
+      state = const AsyncValue.data(null);
+      return true;
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+      return false;
+    }
+  }
+
   /// Verifica se há um usuário autenticado
   bool get isAuthenticated {
     return state.maybeWhen(
