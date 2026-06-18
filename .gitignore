@@ -113,3 +113,6 @@ Thumbs.db
 .history
 migrate_working_dir/
 
+## Claude Code local secrets
+.claude/settings.local.json
+
