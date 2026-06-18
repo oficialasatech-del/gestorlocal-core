@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'auth_controller.dart';
 import 'privacidade_screen.dart';
+import 'termos_uso_screen.dart';
 
 /// Tela de signup para novos comerciantes
 /// Permite criar nova conta com email e senha
@@ -231,13 +232,33 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
 
               const SizedBox(height: 20),
 
-              // Aceite de Política de Privacidade
+              // Aceite de Política de Privacidade e Termos de Uso
               Center(
                 child: Wrap(
                   alignment: WrapAlignment.center,
                   children: [
                     Text(
-                      'Ao criar uma conta, você concorda com nossa ',
+                      'Ao criar uma conta, você concorda com nossos ',
+                      style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12),
+                    ),
+                    GestureDetector(
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const TermosUsoScreen(),
+                        ),
+                      ),
+                      child: Text(
+                        'Termos de Uso',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontSize: 12,
+                          color: theme.colorScheme.primary,
+                          fontWeight: FontWeight.bold,
+                          decoration: TextDecoration.underline,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      ' e a nossa ',
                       style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12),
                     ),
                     GestureDetector(

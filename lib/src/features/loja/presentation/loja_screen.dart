@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../auth/presentation/privacidade_screen.dart';
+import '../../auth/presentation/termos_uso_screen.dart';
 import '../data/loja_repository.dart';
 import '../domain/loja.dart';
 import 'loja_controller.dart';
@@ -300,6 +302,29 @@ class _LojaScreenState extends ConsumerState<LojaScreen> {
                     const Divider(color: Color(0xFF334155)),
                     const SizedBox(height: 24),
                     Text(
+                      'Informações Legais',
+                      style: theme.textTheme.titleLarge?.copyWith(fontSize: 16),
+                    ),
+                    const SizedBox(height: 12),
+                    _linkLegal(
+                      context,
+                      Icons.privacy_tip_outlined,
+                      'Política de Privacidade',
+                      () => Navigator.of(context).push(MaterialPageRoute(
+                          builder: (_) => const PrivacidadeScreen())),
+                    ),
+                    const SizedBox(height: 8),
+                    _linkLegal(
+                      context,
+                      Icons.gavel_rounded,
+                      'Termos de Uso',
+                      () => Navigator.of(context).push(MaterialPageRoute(
+                          builder: (_) => const TermosUsoScreen())),
+                    ),
+                    const SizedBox(height: 32),
+                    const Divider(color: Color(0xFF334155)),
+                    const SizedBox(height: 24),
+                    Text(
                       'Zona de Perigo',
                       style: theme.textTheme.titleLarge?.copyWith(
                         color: const Color(0xFFEF4444),
@@ -332,6 +357,38 @@ class _LojaScreenState extends ConsumerState<LojaScreen> {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _linkLegal(
+    BuildContext context,
+    IconData icon,
+    String label,
+    VoidCallback onTap,
+  ) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: const Color(0xFF94A3B8)),
+            const SizedBox(width: 12),
+            Text(
+              label,
+              style: const TextStyle(
+                color: Color(0xFF94A3B8),
+                fontSize: 14,
+                decoration: TextDecoration.underline,
+              ),
+            ),
+            const Spacer(),
+            const Icon(Icons.chevron_right_rounded,
+                size: 18, color: Color(0xFF475569)),
+          ],
         ),
       ),
     );
