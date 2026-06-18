@@ -155,7 +155,7 @@ class _RecuperarPagamentoDialogState
       );
 
       final mensagem = WhatsAppUtils.formatarMensagemReciboPagamento(
-        comercianteNome: 'Crédito Local',
+        comercianteNome: 'Caderninho Digital',
         clienteNome: widget.clienteNome,
         valorPago: valorPago,
         dataPagamento: DateTime.now(),

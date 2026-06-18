@@ -136,7 +136,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Registre-se para começar a usar o Crédito Local',
+                'Registre-se para começar a usar o Caderninho Digital',
                 style: theme.textTheme.bodyMedium,
               ),
 

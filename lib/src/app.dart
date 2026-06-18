@@ -24,7 +24,7 @@ class App extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp(
-      title: 'Crédito Local',
+      title: 'Caderninho Digital',
       debugShowCheckedModeBanner: false,
       themeMode: ThemeMode.dark, // Tema escuro por padrão
       darkTheme: ThemeData(
@@ -272,8 +272,8 @@ class DashboardMockScreen extends ConsumerWidget {
                       ),
                       Text(
                         ref.watch(lojaProfileProvider).maybeWhen(
-                              data: (loja) => loja?.nome ?? 'Crédito Local',
-                              orElse: () => 'Crédito Local',
+                              data: (loja) => loja?.nome ?? 'Caderninho Digital',
+                              orElse: () => 'Caderninho Digital',
                             ),
                         style: theme.textTheme.headlineMedium,
                       ),

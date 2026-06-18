@@ -2,7 +2,7 @@
     <uses-permission android:name="android.permission.INTERNET"/>
 
     <application
-        android:label="credito_local"
+        android:label="Caderninho Digital"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
