@@ -431,13 +431,13 @@ class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // ── Cabeçalho fixo ──────────────────────────────────────────
+            // ── Cabeçalho fixo: identidade + cards + botões ───────────────
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 12.0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Dados do cliente
+                  // Nome, telefone e avatar
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -520,8 +520,7 @@ class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
                       ),
                       Container(
                         decoration: BoxDecoration(
-                          color:
-                              theme.colorScheme.primary.withValues(alpha: 0.1),
+                          color: theme.colorScheme.primary.withValues(alpha: 0.1),
                           shape: BoxShape.circle,
                         ),
                         padding: const EdgeInsets.all(12),
@@ -565,7 +564,7 @@ class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
 
                   const SizedBox(height: 12),
 
-                  // ── Botões de lançamento (igual tamanho) ─────────────
+                  // ── Botões de lançamento ─────────────────────────────
                   Row(
                     children: [
                       Expanded(
@@ -614,8 +613,6 @@ class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
                                 clienteTelefone: _telefone,
                               ),
                             ));
-                            // Atualiza a lista só depois da transição de retorno
-                            // terminar — evita relayout durante a animação de pop.
                             if (mounted) {
                               ref.invalidate(emprestimosDoClienteProvider(
                                   widget.clienteId));
@@ -628,7 +625,7 @@ class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
 
                   const SizedBox(height: 8),
 
-                  // ── Botão Receber (largura total) ─────────────────────
+                  // ── Botão Receber (largura total) ────────────────────
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton.icon(
@@ -658,15 +655,12 @@ class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
             ),
 
             // ── Conteúdo rolável ─────────────────────────────────────────
-            // SingleChildScrollView + Column evita o assert do SliverMultiBoxAdaptor
-            // que ocorre quando filhos dinâmicos (AsyncValue.when) mudam de tipo
-            // entre frames após invalidação de provider.
             Expanded(
               child: SingleChildScrollView(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Seção Empréstimos — recebe o estado já computado, sem double-watch
+                    // Seção Empréstimos
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 24.0),
                       child: _buildSecaoEmprestimos(
@@ -675,8 +669,7 @@ class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
 
                     // Título Fiados
                     const Padding(
-                      padding:
-                          EdgeInsets.symmetric(horizontal: 24.0, vertical: 8.0),
+                      padding: EdgeInsets.symmetric(horizontal: 24.0, vertical: 8.0),
                       child: Row(
                         children: [
                           Icon(Icons.pending_actions_rounded,
@@ -693,7 +686,7 @@ class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
                       ),
                     ),
 
-                    // Lista de Fiados
+                    // Lista Fiados
                     _buildListaFiados(
                         estadoVendas, vendas, formatadorMoeda, formatadorData, theme),
                   ],
@@ -1100,28 +1093,7 @@ class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
             ),
           ],
           const SizedBox(height: 10),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _buildBadgeEmprestimo(emp),
-              if (!quitado)
-                ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF10B981),
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 8),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10)),
-                    elevation: 0,
-                  ),
-                  onPressed: () => _receberEmprestimo(emp),
-                  icon: const Icon(Icons.payments_rounded, size: 18),
-                  label: const Text('Receber',
-                      style: TextStyle(fontWeight: FontWeight.bold)),
-                ),
-            ],
-          ),
+          _buildBadgeEmprestimo(emp),
         ],
       ),
     );

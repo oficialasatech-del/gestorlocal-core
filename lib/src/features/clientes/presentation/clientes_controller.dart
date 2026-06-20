@@ -20,7 +20,12 @@ class ClientesController extends StateNotifier<AsyncValue<List<Map<String, dynam
   Future<void> carregarClientes() async {
     _pagina = 0;
     _temMais = true;
-    state = const AsyncValue.loading();
+    // Emite loading somente no primeiro carregamento (quando ainda não há dados).
+    // Refreshes em background preservam os dados anteriores para evitar que
+    // telas dependentes mudem de layout no meio de um frame.
+    if (!state.hasValue) {
+      state = const AsyncValue.loading();
+    }
     try {
       final clientes = await _repository.listarClientesComSaldo(pagina: 0);
       _temMais = clientes.length >= ClienteRepository.tamanhoPagina;
