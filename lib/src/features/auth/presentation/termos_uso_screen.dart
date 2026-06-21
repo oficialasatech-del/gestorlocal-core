@@ -58,9 +58,11 @@ class TermosUsoScreen extends StatelessWidget {
           _secao(theme, '6. Planos e Pagamento',
               'O Caderninho Digital pode oferecer planos gratuitos e pagos. '
               'As condições de cada plano (recursos, limites, preços) serão '
-              'informadas no momento da contratação. Cobranças recorrentes '
-              'são processadas pela Google Play Store e regidas pelos termos '
-              'do Google.'),
+              'informadas no momento da contratação. As assinaturas do plano '
+              'Premium são contratadas fora da loja de aplicativos, por meio '
+              'dos canais oficiais da AsaTech (site e WhatsApp), com pagamento '
+              'via Pix. O desbloqueio dos recursos premium ocorre após a '
+              'confirmação do pagamento.'),
           _secao(theme, '7. Propriedade Intelectual',
               'Todo o conteúdo do aplicativo — código-fonte, design, textos '
               'e marca — é propriedade de AsaTech. É vedada a reprodução, '
