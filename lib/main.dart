@@ -1,7 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'firebase_options.dart';
 import 'src/app.dart';
 
 // Injetado via --dart-define=SUPABASE_URL=... no build de produção/CI.
@@ -11,6 +15,27 @@ const _kSupabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Firebase + Crashlytics (relato de erros/crashes). Protegido por try/catch
+  // para não derrubar o app em plataformas sem config (ex.: desktop em dev).
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+    // Coleta desativada em debug, ativa em release.
+    await FirebaseCrashlytics.instance
+        .setCrashlyticsCollectionEnabled(!kDebugMode);
+    // Captura erros do framework Flutter (build/layout/paint).
+    FlutterError.onError =
+        FirebaseCrashlytics.instance.recordFlutterFatalError;
+    // Captura erros assíncronos não tratados (fora do contexto do Flutter).
+    PlatformDispatcher.instance.onError = (error, stack) {
+      FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+      return true;
+    };
+  } catch (e) {
+    debugPrint('⚠️ Crashlytics indisponível nesta plataforma: $e');
+  }
 
   String? supabaseUrl;
   String? supabaseAnonKey;

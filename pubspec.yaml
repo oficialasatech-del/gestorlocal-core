@@ -30,6 +30,8 @@ dependencies:
   # Relatórios PDF
   pdf: ^3.11.1
   printing: ^5.13.2
+  firebase_core: ^4.11.0
+  firebase_crashlytics: ^5.2.4
 
 dev_dependencies:
   flutter_test:
