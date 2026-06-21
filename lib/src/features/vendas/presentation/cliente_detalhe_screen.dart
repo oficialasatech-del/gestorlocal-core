@@ -12,6 +12,13 @@ import '../../emprestimos/domain/emprestimo.dart';
 import '../../emprestimos/presentation/emprestimos_controller.dart';
 import '../../emprestimos/presentation/registrar_emprestimo_screen.dart';
 import '../../emprestimos/presentation/receber_emprestimo_dialog.dart';
+import '../../movimentacoes/data/movimentacao_repository.dart';
+import '../../movimentacoes/presentation/movimentacoes_sheet.dart';
+import '../../loja/presentation/loja_controller.dart';
+import '../../relatorios/domain/extrato_cliente_data.dart';
+import '../../relatorios/presentation/extrato_pdf_service.dart';
+import '../../../core/plano/plano_provider.dart';
+import '../../../core/plano/upgrade_dialog.dart';
 
 class ClienteDetalheScreen extends ConsumerStatefulWidget {
   final String clienteId;
@@ -41,6 +48,7 @@ class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
   String? _telefoneAlternativo;
   String? _email;
   String? _endereco;
+  bool _gerandoExtrato = false;
 
   @override
   void initState() {
@@ -230,6 +238,59 @@ class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
     }
   }
 
+  /// Gera e compartilha o extrato do cliente em PDF (recurso premium).
+  Future<void> _gerarExtrato({
+    required List<Venda> fiados,
+    required List<Emprestimo> emprestimosAbertos,
+    required double saldoCredito,
+  }) async {
+    if (!ref.read(isPremiumProvider)) {
+      await mostrarUpgradeDialog(
+        context,
+        titulo: 'Extrato em PDF é Premium',
+        descricao:
+            'Gere o extrato do cliente (dívidas em aberto e histórico de pagamentos) '
+            'em PDF para enviar pelo WhatsApp. Disponível no plano Premium.',
+      );
+      return;
+    }
+
+    setState(() => _gerandoExtrato = true);
+    try {
+      final nomeLoja = ref.read(lojaProfileProvider).maybeWhen(
+            data: (loja) => loja?.nome ?? 'Caderninho Digital',
+            orElse: () => 'Caderninho Digital',
+          );
+      final recebimentos = await ref
+          .read(movimentacaoRepositoryProvider)
+          .historicoRecebimentosDoCliente(widget.clienteId);
+
+      final extrato = ExtratoClienteData(
+        nomeLoja: nomeLoja,
+        clienteNome: _nome,
+        clienteTelefone: _telefone,
+        saldoCredito: saldoCredito,
+        fiados: fiados.where((v) => v.saldoDevedor > 0).toList(),
+        emprestimos: emprestimosAbertos,
+        recebimentos: recebimentos,
+        geradoEm: DateTime.now(),
+      );
+
+      await ExtratoPdfService.compartilhar(extrato);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Erro ao gerar extrato: $e'),
+            backgroundColor: const Color(0xFFEF4444),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _gerandoExtrato = false);
+    }
+  }
+
   Future<void> _atualizarDadosDoCliente() async {
     await ref.read(clientesControllerProvider.notifier).carregarClientes();
     final clientesState = ref.read(clientesControllerProvider);
@@ -405,6 +466,23 @@ class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         actions: [
+          IconButton(
+            icon: _gerandoExtrato
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.picture_as_pdf_rounded),
+            tooltip: 'Extrato em PDF',
+            onPressed: _gerandoExtrato
+                ? null
+                : () => _gerarExtrato(
+                      fiados: vendas,
+                      emprestimosAbertos: emprestimosAbertos,
+                      saldoCredito: saldoCredito,
+                    ),
+          ),
           IconButton(
             icon: const Icon(Icons.edit_rounded),
             tooltip: 'Editar cliente',
@@ -798,7 +876,16 @@ class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
           child: Column(
             children: vendas
-                .map((venda) => Container(
+                .map((venda) => GestureDetector(
+                      onTap: () => mostrarMovimentacoes(
+                        context,
+                        titulo: venda.descricao,
+                        subtitulo:
+                            'Saldo atual: ${formatadorMoeda.format(venda.saldoDevedor)}',
+                        isEmprestimo: false,
+                        dividaId: venda.id,
+                      ),
+                      child: Container(
                       margin: const EdgeInsets.only(bottom: 12),
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
@@ -946,6 +1033,7 @@ class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
                           ),
                         ],
                       ),
+                    ),
                     ))
                 .toList(),
           ),
@@ -1013,7 +1101,17 @@ class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
     final quitado = emp.status == StatusEmprestimo.quitado;
     final vencido = emp.estaVencido;
 
-    return Container(
+    return GestureDetector(
+      onTap: () => mostrarMovimentacoes(
+        context,
+        titulo: emp.descricao,
+        subtitulo: quitado
+            ? 'Empréstimo quitado'
+            : 'Saldo atual: ${formatadorMoeda.format(emp.totalAReceber)}',
+        isEmprestimo: true,
+        dividaId: emp.id,
+      ),
+      child: Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -1096,6 +1194,7 @@ class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
           _buildBadgeEmprestimo(emp),
         ],
       ),
+    ),
     );
   }
 
