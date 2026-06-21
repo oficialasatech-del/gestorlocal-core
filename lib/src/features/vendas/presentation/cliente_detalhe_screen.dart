@@ -880,6 +880,8 @@ class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
                       onTap: () => mostrarMovimentacoes(
                         context,
                         titulo: venda.descricao,
+                        origem:
+                            'Fiado de ${formatadorMoeda.format(venda.valorTotal)} • aberto em ${formatadorData.format(venda.createdAt)}',
                         subtitulo:
                             'Saldo atual: ${formatadorMoeda.format(venda.saldoDevedor)}',
                         isEmprestimo: false,
@@ -1105,6 +1107,8 @@ class _ClienteDetalheScreenState extends ConsumerState<ClienteDetalheScreen> {
       onTap: () => mostrarMovimentacoes(
         context,
         titulo: emp.descricao,
+        origem:
+            'Empréstimo de ${formatadorMoeda.format(emp.valorPrincipalOriginal)} • em ${formatadorData.format(emp.createdAt)}',
         subtitulo: quitado
             ? 'Empréstimo quitado'
             : 'Saldo atual: ${formatadorMoeda.format(emp.totalAReceber)}',

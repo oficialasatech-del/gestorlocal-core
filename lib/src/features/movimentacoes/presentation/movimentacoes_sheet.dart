@@ -8,6 +8,7 @@ import '../domain/movimentacao.dart';
 Future<void> mostrarMovimentacoes(
   BuildContext context, {
   required String titulo,
+  required String origem,
   required String subtitulo,
   required bool isEmprestimo,
   required String dividaId,
@@ -21,6 +22,7 @@ Future<void> mostrarMovimentacoes(
     ),
     builder: (_) => _MovimentacoesSheet(
       titulo: titulo,
+      origem: origem,
       subtitulo: subtitulo,
       isEmprestimo: isEmprestimo,
       dividaId: dividaId,
@@ -30,12 +32,14 @@ Future<void> mostrarMovimentacoes(
 
 class _MovimentacoesSheet extends ConsumerWidget {
   final String titulo;
+  final String origem;
   final String subtitulo;
   final bool isEmprestimo;
   final String dividaId;
 
   const _MovimentacoesSheet({
     required this.titulo,
+    required this.origem,
     required this.subtitulo,
     required this.isEmprestimo,
     required this.dividaId,
@@ -75,10 +79,37 @@ class _MovimentacoesSheet extends ConsumerWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
-            const SizedBox(height: 4),
-            Text(subtitulo,
-                style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 14)),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFF1E293B),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFF334155)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(origem,
+                      style: const TextStyle(
+                          color: Color(0xFFF1F5F9),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 4),
+                  Text(subtitulo,
+                      style: const TextStyle(
+                          color: Color(0xFF94A3B8), fontSize: 13)),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            const Text('Movimentações',
+                style: TextStyle(
+                    color: Color(0xFF94A3B8),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600)),
+            const SizedBox(height: 8),
             const Divider(color: Color(0xFF1E293B), height: 1),
             const SizedBox(height: 8),
             Flexible(
