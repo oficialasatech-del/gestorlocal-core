@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/cliente_repository.dart';
 import '../domain/cliente.dart';
 import '../../dashboard/presentation/dashboard_controller.dart';
+import '../../../core/plano/plano_provider.dart';
 
 class ClientesController extends StateNotifier<AsyncValue<List<Map<String, dynamic>>>> {
   final ClienteRepository _repository;
@@ -84,6 +85,8 @@ class ClientesController extends StateNotifier<AsyncValue<List<Map<String, dynam
       }
       return true;
     } catch (e) {
+      // Erro do limite do plano gratuito é propagado para a tela exibir o upgrade.
+      if (isLimiteClientesError(e)) rethrow;
       return false;
     }
   }
@@ -172,6 +175,8 @@ class ClientesController extends StateNotifier<AsyncValue<List<Map<String, dynam
       await carregarClientes();
       return true;
     } catch (e) {
+      // Reativar conta como cliente ativo: pode esbarrar no limite do plano grátis.
+      if (isLimiteClientesError(e)) rethrow;
       return false;
     }
   }

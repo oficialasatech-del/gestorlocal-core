@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../loja/presentation/loja_controller.dart';
+import '../../../core/plano/plano_provider.dart';
+import '../../../core/plano/upgrade_dialog.dart';
 import '../data/relatorio_repository.dart';
 import '../domain/relatorio_data.dart';
 import 'relatorio_pdf_service.dart';
@@ -16,7 +18,22 @@ class _RelatorioScreenState extends ConsumerState<RelatorioScreen> {
   FiltroRelatorio _filtro = FiltroRelatorio.mensal;
   bool _gerando = false;
 
+  /// Bloqueia recursos premium para o plano gratuito, exibindo o convite de upgrade.
+  /// Retorna `true` se o usuário pode prosseguir (premium).
+  Future<bool> _garantirPremium() async {
+    if (ref.read(isPremiumProvider)) return true;
+    await mostrarUpgradeDialog(
+      context,
+      titulo: 'Relatórios em PDF são Premium',
+      descricao:
+          'Os relatórios de contas a receber em PDF fazem parte do plano Premium. '
+          'Faça upgrade para gerar, compartilhar e imprimir seus relatórios.',
+    );
+    return false;
+  }
+
   Future<void> _gerarECompartilhar() async {
+    if (!await _garantirPremium()) return;
     setState(() => _gerando = true);
     try {
       final nomeLoja = ref.read(lojaProfileProvider).maybeWhen(
@@ -55,6 +72,7 @@ class _RelatorioScreenState extends ConsumerState<RelatorioScreen> {
   }
 
   Future<void> _gerarEImprimir() async {
+    if (!await _garantirPremium()) return;
     setState(() => _gerando = true);
     try {
       final nomeLoja = ref.read(lojaProfileProvider).maybeWhen(

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import '../../../core/config/app_config.dart';
+import '../../../core/plano/plano_provider.dart';
+import '../../../core/plano/upgrade_dialog.dart';
 import 'clientes_controller.dart';
 
 class ClientesArquivadosScreen extends ConsumerWidget {
@@ -170,9 +173,31 @@ class ClientesArquivadosScreen extends ConsumerWidget {
 
     if (confirmado != true) return;
 
-    final sucesso = await ref
-        .read(clientesControllerProvider.notifier)
-        .recuperarClienteArquivado(cliente['id'] as String);
+    bool sucesso = false;
+    try {
+      sucesso = await ref
+          .read(clientesControllerProvider.notifier)
+          .recuperarClienteArquivado(cliente['id'] as String);
+    } catch (e) {
+      if (!context.mounted) return;
+      if (isLimiteClientesError(e)) {
+        await mostrarUpgradeDialog(
+          context,
+          titulo: 'Limite do plano gratuito',
+          descricao:
+              'Reativar este cliente ultrapassaria o limite de ${AppConfig.limiteClientesGratis} '
+              'clientes do plano gratuito. Faça upgrade para clientes ilimitados.',
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Erro ao recuperar cliente.'),
+            backgroundColor: Color(0xFFEF4444),
+          ),
+        );
+      }
+      return;
+    }
 
     if (context.mounted) {
       ref.invalidate(clientesArquivadosProvider);

@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../dashboard/data/dashboard_repository.dart';
+import '../../../core/config/app_config.dart';
+import '../../../core/plano/plano_provider.dart';
+import '../../../core/plano/upgrade_dialog.dart';
 import 'clientes_controller.dart';
 import 'cadastrar_cliente_screen.dart';
 import 'editar_cliente_screen.dart';
@@ -63,6 +67,36 @@ class _ClientesListScreenState extends ConsumerState<ClientesListScreen> {
             child: Text(acaoPositivo),
           ),
         ],
+      ),
+    );
+  }
+
+  /// Abre o cadastro de cliente, aplicando o limite do plano gratuito.
+  Future<void> _adicionarCliente() async {
+    final isPremium = ref.read(isPremiumProvider);
+    if (!isPremium) {
+      int total;
+      try {
+        total = await ref.read(dashboardRepositoryProvider).totalClientes();
+      } catch (_) {
+        // Falha ao contar: não bloqueia aqui — o trigger no banco é a rede de segurança.
+        total = 0;
+      }
+      if (total >= AppConfig.limiteClientesGratis && mounted) {
+        await mostrarUpgradeDialog(
+          context,
+          titulo: 'Limite do plano gratuito',
+          descricao:
+              'Você atingiu o limite de ${AppConfig.limiteClientesGratis} clientes do plano gratuito. '
+              'Faça upgrade para cadastrar clientes ilimitados.',
+        );
+        return;
+      }
+    }
+    if (!mounted) return;
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => const CadastrarClienteScreen(),
       ),
     );
   }
@@ -182,13 +216,7 @@ class _ClientesListScreenState extends ConsumerState<ClientesListScreen> {
         backgroundColor: theme.colorScheme.primary,
         foregroundColor: Colors.white,
         child: const Icon(Icons.add_rounded),
-        onPressed: () {
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (context) => const CadastrarClienteScreen(),
-            ),
-          );
-        },
+        onPressed: _adicionarCliente,
       ),
       body: SafeArea(
         child: Column(

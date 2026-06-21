@@ -4,6 +4,7 @@ class Loja {
   final String nome;
   final String? telefone;
   final String? endereco;
+  final String plano;
   final DateTime createdAt;
   final DateTime? updatedAt;
 
@@ -13,9 +14,13 @@ class Loja {
     required this.nome,
     this.telefone,
     this.endereco,
+    this.plano = 'gratis',
     required this.createdAt,
     this.updatedAt,
   });
+
+  /// Indica se a loja tem acesso aos recursos premium.
+  bool get isPremium => plano == 'premium';
 
   factory Loja.fromJson(Map<String, dynamic> json) {
     return Loja(
@@ -24,6 +29,7 @@ class Loja {
       nome: json['nome'] as String,
       telefone: json['telefone'] as String?,
       endereco: json['endereco'] as String?,
+      plano: (json['plano'] as String?) ?? 'gratis',
       createdAt: json['created_at'] is DateTime
           ? json['created_at'] as DateTime
           : DateTime.parse(json['created_at'] as String),

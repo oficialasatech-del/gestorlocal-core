@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../../core/config/app_config.dart';
+import '../../../core/plano/plano_provider.dart';
+import '../../../core/plano/upgrade_dialog.dart';
 import 'clientes_controller.dart';
 
 class CadastrarClienteScreen extends ConsumerStatefulWidget {
@@ -49,15 +52,38 @@ class _CadastrarClienteScreenState extends ConsumerState<CadastrarClienteScreen>
     setState(() => _salvando = true);
 
     final controller = ref.read(clientesControllerProvider.notifier);
-    final sucesso = await controller.cadastrarNovoCliente(
-      userId: currentUser.id,
-      nome: _nomeController.text.trim(),
-      telefone: _telefoneController.text.trim(),
-      telefoneAlternativo: _telefoneAlternativoController.text.trim().isNotEmpty ? _telefoneAlternativoController.text.trim() : null,
-      email: _emailController.text.trim().isNotEmpty ? _emailController.text.trim() : null,
-      endereco: _enderecoController.text.trim().isNotEmpty ? _enderecoController.text.trim() : null,
-      ref: ref,
-    );
+    bool sucesso = false;
+    try {
+      sucesso = await controller.cadastrarNovoCliente(
+        userId: currentUser.id,
+        nome: _nomeController.text.trim(),
+        telefone: _telefoneController.text.trim(),
+        telefoneAlternativo: _telefoneAlternativoController.text.trim().isNotEmpty ? _telefoneAlternativoController.text.trim() : null,
+        email: _emailController.text.trim().isNotEmpty ? _emailController.text.trim() : null,
+        endereco: _enderecoController.text.trim().isNotEmpty ? _enderecoController.text.trim() : null,
+        ref: ref,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _salvando = false);
+      if (isLimiteClientesError(e)) {
+        await mostrarUpgradeDialog(
+          context,
+          titulo: 'Limite do plano gratuito',
+          descricao:
+              'Você atingiu o limite de ${AppConfig.limiteClientesGratis} clientes do plano gratuito. '
+              'Faça upgrade para cadastrar clientes ilimitados.',
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Erro ao salvar cliente. Tente novamente.'),
+            backgroundColor: Color(0xFFEF4444),
+          ),
+        );
+      }
+      return;
+    }
 
     setState(() => _salvando = false);
 
