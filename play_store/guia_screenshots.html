@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Guia de Screenshots — Caderninho Digital</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', Arial, sans-serif;
+      font-size: 13px;
+      line-height: 1.65;
+      color: #1a1a2e;
+      background: #fff;
+      padding: 40px;
+      max-width: 820px;
+      margin: 0 auto;
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 3px solid #10B981; padding-bottom: 16px; margin-bottom: 28px;
+    }
+    header .logo { font-size: 20px; font-weight: 700; color: #10B981; }
+    header .logo span { color: #1a1a2e; }
+    header .meta { font-size: 11px; color: #6b7280; text-align: right; }
+    h1 { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+    .subtitle { font-size: 13px; color: #6b7280; margin-bottom: 28px; }
+    h2 {
+      font-size: 13px; font-weight: 700; color: #10B981;
+      text-transform: uppercase; letter-spacing: 0.8px;
+      margin: 28px 0 12px;
+      border-left: 4px solid #10B981; padding-left: 10px;
+    }
+    p { margin-bottom: 10px; }
+
+    .screen-card {
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+    .sc-header {
+      display: flex; align-items: center; gap: 12px;
+      background: #f9fafb;
+      border-bottom: 1px solid #e5e7eb;
+      padding: 10px 16px;
+    }
+    .sc-num {
+      width: 28px; height: 28px;
+      background: #10B981; color: #fff;
+      font-size: 13px; font-weight: 700;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .sc-title { font-weight: 700; font-size: 13px; }
+    .sc-tag {
+      margin-left: auto;
+      font-size: 10px; font-weight: 600;
+      padding: 2px 10px; border-radius: 99px;
+    }
+    .tag-must { background: #fee2e2; color: #991b1b; }
+    .tag-nice { background: #fef3c7; color: #92400e; }
+
+    .sc-body { padding: 12px 16px; }
+    .sc-body ul { padding-left: 18px; margin: 6px 0; }
+    .sc-body ul li { margin-bottom: 4px; font-size: 12.5px; }
+    .sc-note {
+      background: #f0fdf4; border-left: 3px solid #10B981;
+      border-radius: 0 6px 6px 0;
+      padding: 8px 12px; margin-top: 8px;
+      font-size: 12px; color: #065f46;
+    }
+    .sc-caption {
+      font-size: 11.5px; font-style: italic; color: #6b7280;
+      margin-top: 6px;
+    }
+
+    .tip-box {
+      background: #eff6ff; border: 1px solid #bfdbfe;
+      border-left: 4px solid #3b82f6;
+      border-radius: 8px; padding: 12px 16px; margin: 16px 0;
+      font-size: 12.5px;
+    }
+    .tip-box strong { color: #1e40af; }
+
+    .warn-box {
+      background: #fffbeb; border: 1px solid #fde68a;
+      border-left: 4px solid #F59E0B;
+      border-radius: 8px; padding: 12px 16px; margin: 16px 0;
+      font-size: 12.5px;
+    }
+
+    table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 12px; }
+    th { background: #10B981; color: #fff; padding: 8px 12px; text-align: left; font-size: 11px; text-transform: uppercase; }
+    td { padding: 8px 12px; border-bottom: 1px solid #f3f4f6; }
+    tr:nth-child(even) td { background: #f9fafb; }
+
+    footer {
+      margin-top: 36px; border-top: 1px solid #e5e7eb;
+      padding-top: 14px; font-size: 11px; color: #9ca3af;
+      display: flex; justify-content: space-between;
+    }
+    @media print { body { padding: 20px; } }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Caderninho<span> Digital</span></div>
+  <div class="meta">Guia de Screenshots · Play Store<br>Gerado em 19/06/2026</div>
+</header>
+
+<h1>Guia de Screenshots para Play Store</h1>
+<p class="subtitle">O Google Play exige no mínimo 2 screenshots e aceita até 8. Recomendamos 5–6 para maximizar a conversão.</p>
+
+<!-- REQUISITOS TÉCNICOS -->
+<h2>Requisitos Técnicos</h2>
+<table>
+  <tr><th>Item</th><th>Especificação</th></tr>
+  <tr><td>Formato</td><td>PNG ou JPEG</td></tr>
+  <tr><td>Dimensão mínima</td><td>320 px em qualquer lado</td></tr>
+  <tr><td>Dimensão máxima</td><td>3.840 px em qualquer lado</td></tr>
+  <tr><td>Proporção recomendada</td><td>9:16 (retrato) — ex.: 1080×1920 px</td></tr>
+  <tr><td>Tamanho máximo por arquivo</td><td>8 MB</td></tr>
+  <tr><td>Quantidade</td><td>Mínimo 2, máximo 8 — <strong>use 5 a 6</strong></td></tr>
+</table>
+
+<div class="tip-box">
+  <strong>Como capturar:</strong> rode o app em um dispositivo físico Android ou emulador. Use <code>adb exec-out screencap -p &gt; screenshot.png</code> ou simplesmente pressione <strong>Volume Baixo + Power</strong> no dispositivo. Para emulador, clique no ícone de câmera na barra lateral do Android Studio.
+</div>
+
+<!-- SCREENSHOTS OBRIGATÓRIAS -->
+<h2>Screenshots Obrigatórias (mínimo 2, faça as 5)</h2>
+
+<div class="screen-card">
+  <div class="sc-header">
+    <div class="sc-num">1</div>
+    <div class="sc-title">Dashboard — Visão Geral</div>
+    <span class="sc-tag tag-must">ESSENCIAL</span>
+  </div>
+  <div class="sc-body">
+    <p>A tela de entrada do app. Mostra o valor total a receber, contagem de clientes e contas vencidas.</p>
+    <ul>
+      <li>Deixe dados realistas: R$ 2.847,50 a receber, 12 clientes</li>
+      <li>Deve aparecer o nome da loja no topo</li>
+      <li>Idealmente com 2–3 contas vencidas (dá senso de utilidade)</li>
+    </ul>
+    <div class="sc-note">Esta é a screenshot mais importante — é a primeira impressão. Coloque ela como #1 na loja.</div>
+    <p class="sc-caption">Legenda sugerida: "Veja tudo que tem a receber em um só lugar"</p>
+  </div>
+</div>
+
+<div class="screen-card">
+  <div class="sc-header">
+    <div class="sc-num">2</div>
+    <div class="sc-title">Lista de Clientes</div>
+    <span class="sc-tag tag-must">ESSENCIAL</span>
+  </div>
+  <div class="sc-body">
+    <p>Tela com a lista de clientes, mostrando nome, saldo devedor e status de cada um.</p>
+    <ul>
+      <li>Deixe 5–6 clientes visíveis com nomes e valores variados</li>
+      <li>Misture clientes com fiado em aberto, vencido e no prazo</li>
+      <li>Mostre o campo de busca no topo (se visível)</li>
+    </ul>
+    <p class="sc-caption">Legenda sugerida: "Todos os seus clientes organizados"</p>
+  </div>
+</div>
+
+<div class="screen-card">
+  <div class="sc-header">
+    <div class="sc-num">3</div>
+    <div class="sc-title">Tela do Cliente (Detalhe)</div>
+    <span class="sc-tag tag-must">ESSENCIAL</span>
+  </div>
+  <div class="sc-body">
+    <p>Mostra o histórico completo de um cliente — fiados, empréstimos, botões de ação.</p>
+    <ul>
+      <li>Escolha um cliente com 3+ fiados e 1 empréstimo para mostrar riqueza de dados</li>
+      <li>Deve aparecer o total devedor no topo e botões "Novo Fiado", "Receber"</li>
+      <li>Mostre pelo menos 2 vendas na lista com status diferente (paga / em aberto)</li>
+    </ul>
+    <p class="sc-caption">Legenda sugerida: "Histórico completo de cada cliente"</p>
+  </div>
+</div>
+
+<div class="screen-card">
+  <div class="sc-header">
+    <div class="sc-num">4</div>
+    <div class="sc-title">Relatório PDF</div>
+    <span class="sc-tag tag-must">ESSENCIAL</span>
+  </div>
+  <div class="sc-body">
+    <p>Screenshot do PDF gerado (visualização dentro do app ou compartilhamento). É a feature premium âncora.</p>
+    <ul>
+      <li>Se o app abre o PDF em tela cheia, capture essa tela</li>
+      <li>Certifique-se de que aparece "Contas a Receber", valores totais e lista de clientes</li>
+      <li>Pode ser a tela de preview do relatório antes de compartilhar</li>
+    </ul>
+    <div class="sc-note">Essa screenshot justifica a assinatura Premium. É a prova de que "tem mais".</div>
+    <p class="sc-caption">Legenda sugerida: "Relatório PDF para enviar pelo WhatsApp"</p>
+  </div>
+</div>
+
+<div class="screen-card">
+  <div class="sc-header">
+    <div class="sc-num">5</div>
+    <div class="sc-title">Registro de Fiado / Novo Lançamento</div>
+    <span class="sc-tag tag-must">ESSENCIAL</span>
+  </div>
+  <div class="sc-body">
+    <p>Tela de cadastro de uma nova venda a prazo (fiado). Mostra como é simples lançar.</p>
+    <ul>
+      <li>Formulário preenchido com valor, descrição e data</li>
+      <li>Pode estar no momento de confirmar (botão "Salvar" visível)</li>
+      <li>Mostre os campos principais: valor, parcelas se houver</li>
+    </ul>
+    <p class="sc-caption">Legenda sugerida: "Lance um fiado em segundos"</p>
+  </div>
+</div>
+
+<div class="screen-card">
+  <div class="sc-header">
+    <div class="sc-num">6</div>
+    <div class="sc-title">Cobrar pelo WhatsApp (opcional mas recomendado)</div>
+    <span class="sc-tag tag-nice">BÔNUS</span>
+  </div>
+  <div class="sc-body">
+    <p>Tela de confirmação de pagamento com o botão "Enviar comprovante pelo WhatsApp" ativo.</p>
+    <ul>
+      <li>Capture o momento em que o botão WhatsApp está disponível após registrar um pagamento</li>
+      <li>Se possível, mostre o app WhatsApp abrindo com a mensagem pré-preenchida</li>
+    </ul>
+    <p class="sc-caption">Legenda sugerida: "Comprovante automático pelo WhatsApp"</p>
+  </div>
+</div>
+
+<!-- DICAS DE QUALIDADE -->
+<h2>Dicas para Screenshots de Qualidade</h2>
+
+<div class="warn-box">
+  <strong>Antes de capturar:</strong> use dados fictícios mas realistas. Evite "Teste 1", "aaa", R$ 0,01. Use nomes como "Maria José", "João Carlos", valores como R$ 320,00. A loja deve ter nome (ex.: "Mercadinho do João"). Isso aumenta muito a conversão.
+</div>
+
+<ul style="padding-left:20px; margin-bottom:10px;">
+  <li style="margin-bottom:6px;">Capture em dispositivo físico com tela 1080×1920 (Full HD) se possível — qualidade melhor que emulador</li>
+  <li style="margin-bottom:6px;">Evite barra de notificações com ícones de baixa bateria ou sinal fraco — use modo avião ou limpe a status bar</li>
+  <li style="margin-bottom:6px;">Modo claro (light mode) costuma converter melhor na Play Store para esse público</li>
+  <li style="margin-bottom:6px;">Não é necessário adicionar frames de celular — a Play Store já faz isso automaticamente</li>
+  <li style="margin-bottom:6px;">Ordem das screenshots na loja: 1 (Dashboard) → 2 (Clientes) → 3 (Detalhe) → 4 (PDF) → 5 (Fiado) → 6 (WhatsApp)</li>
+</ul>
+
+<!-- LEGENDA / TEXTO SOBREPOSTO -->
+<h2>Texto Sobreposto (opcional — aumenta conversão)</h2>
+<p>Você pode adicionar uma legenda curta diretamente na imagem usando Canva, Figma ou até PowerPoint. Posição recomendada: <strong>parte inferior da screenshot</strong>, fundo verde (#10B981), texto branco, fonte bold.</p>
+
+<table>
+  <tr><th>#</th><th>Texto sugerido (até 30 caracteres)</th></tr>
+  <tr><td>1</td><td>"Tudo que você vai receber"</td></tr>
+  <tr><td>2</td><td>"Seus clientes organizados"</td></tr>
+  <tr><td>3</td><td>"Histórico completo do cliente"</td></tr>
+  <tr><td>4</td><td>"Relatório PDF em segundos"</td></tr>
+  <tr><td>5</td><td>"Lance um fiado na hora"</td></tr>
+  <tr><td>6</td><td>"Cobranças pelo WhatsApp"</td></tr>
+</table>
+
+<footer>
+  <span>Caderninho Digital — Guia de Screenshots · Play Store</span>
+  <span>Gerado em 19/06/2026</span>
+</footer>
+
+</body>
+</html>

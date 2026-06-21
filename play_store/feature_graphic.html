@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Feature Graphic — Caderninho Digital</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      width: 1024px;
+      height: 500px;
+      overflow: hidden;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #0f172a;
+    }
+
+    .wrapper {
+      width: 1024px;
+      height: 500px;
+      position: relative;
+      background: linear-gradient(135deg, #064e3b 0%, #065f46 35%, #047857 65%, #059669 100%);
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    /* ---- Circles decorativos ---- */
+    .circle {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.04);
+    }
+    .c1 { width: 520px; height: 520px; top: -160px; right: -80px; }
+    .c2 { width: 320px; height: 320px; bottom: -120px; right: 180px; background: rgba(255,255,255,0.03); }
+    .c3 { width: 180px; height: 180px; top: -60px; left: 300px; }
+    .c4 { width: 80px; height: 80px; bottom: 60px; left: 420px; background: rgba(16,185,129,0.2); }
+
+    /* ---- Conteúdo esquerdo ---- */
+    .left {
+      flex: 1;
+      padding: 56px 0 56px 72px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      z-index: 10;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(16,185,129,0.25);
+      border: 1px solid rgba(16,185,129,0.5);
+      border-radius: 99px;
+      padding: 5px 16px;
+      margin-bottom: 24px;
+      width: fit-content;
+    }
+    .tag-dot {
+      width: 8px; height: 8px;
+      background: #34d399;
+      border-radius: 50%;
+    }
+    .tag span {
+      font-size: 13px;
+      font-weight: 600;
+      color: #6ee7b7;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .logo-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .logo-icon {
+      width: 64px; height: 64px;
+      background: linear-gradient(135deg, #10B981, #059669);
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+      font-size: 30px;
+    }
+
+    .app-name {
+      font-size: 46px;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1;
+      letter-spacing: -1px;
+    }
+    .app-name .accent { color: #34d399; }
+
+    .tagline {
+      font-size: 18px;
+      font-weight: 400;
+      color: rgba(255,255,255,0.75);
+      margin-bottom: 32px;
+      line-height: 1.5;
+      max-width: 380px;
+    }
+
+    .features {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .feat {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .feat-icon {
+      width: 32px; height: 32px;
+      background: rgba(16,185,129,0.2);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+    .feat span {
+      font-size: 14px;
+      font-weight: 500;
+      color: rgba(255,255,255,0.85);
+    }
+
+    /* ---- Lado direito: mockup ---- */
+    .right {
+      width: 340px;
+      height: 100%;
+      position: relative;
+      z-index: 10;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 0;
+    }
+
+    .phone {
+      width: 200px;
+      height: 400px;
+      background: #0f172a;
+      border-radius: 32px;
+      border: 6px solid rgba(255,255,255,0.15);
+      box-shadow: 0 32px 64px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.05);
+      overflow: hidden;
+      position: relative;
+      margin-bottom: -10px;
+    }
+
+    .phone-screen {
+      width: 100%;
+      height: 100%;
+      background: #111827;
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Notch */
+    .notch {
+      width: 60px; height: 10px;
+      background: #0f172a;
+      border-radius: 0 0 10px 10px;
+      margin: 0 auto 6px;
+    }
+
+    .screen-header {
+      background: linear-gradient(135deg, #064e3b, #065f46);
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .screen-header .sh-title {
+      font-size: 9px;
+      font-weight: 700;
+      color: rgba(255,255,255,0.6);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .screen-header .sh-value {
+      font-size: 18px;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1.2;
+    }
+    .screen-header .sh-sub {
+      font-size: 8px;
+      color: rgba(255,255,255,0.5);
+    }
+
+    .screen-cards {
+      display: flex;
+      gap: 6px;
+    }
+    .sc {
+      flex: 1;
+      background: #1f2937;
+      border-radius: 8px;
+      padding: 7px;
+    }
+    .sc .sc-label { font-size: 7px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.3px; }
+    .sc .sc-val { font-size: 13px; font-weight: 700; color: #fff; }
+    .sc .sc-sub { font-size: 7px; color: #9ca3af; }
+
+    .screen-section-title {
+      font-size: 8px;
+      font-weight: 700;
+      color: #6b7280;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: 4px;
+    }
+
+    .cliente-row {
+      background: #1f2937;
+      border-radius: 8px;
+      padding: 7px 8px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .avatar {
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .av1 { background: #065f46; color: #34d399; }
+    .av2 { background: #1e3a5f; color: #60a5fa; }
+    .av3 { background: #4c1d95; color: #a78bfa; }
+    .cr-info { flex: 1; }
+    .cr-name { font-size: 9px; font-weight: 600; color: #e5e7eb; }
+    .cr-debt { font-size: 7px; color: #9ca3af; }
+    .cr-badge {
+      font-size: 7px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 99px;
+    }
+    .badge-red { background: rgba(239,68,68,0.15); color: #f87171; }
+    .badge-green { background: rgba(16,185,129,0.15); color: #34d399; }
+    .badge-yellow { background: rgba(245,158,11,0.15); color: #fbbf24; }
+
+    /* ---- Badge Play Store ---- */
+    .play-badge {
+      position: absolute;
+      bottom: 24px;
+      right: 28px;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 10px;
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 20;
+    }
+    .play-badge .pb-icon { font-size: 20px; }
+    .play-badge .pb-text .pb-top { font-size: 9px; color: rgba(255,255,255,0.6); text-transform: uppercase; letter-spacing: 0.5px; }
+    .play-badge .pb-text .pb-bot { font-size: 14px; font-weight: 700; color: #fff; }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+  <div class="circle c1"></div>
+  <div class="circle c2"></div>
+  <div class="circle c3"></div>
+  <div class="circle c4"></div>
+
+  <!-- Esquerdo -->
+  <div class="left">
+    <div class="tag">
+      <div class="tag-dot"></div>
+      <span>Para o seu negócio</span>
+    </div>
+
+    <div class="logo-row">
+      <div class="logo-icon">📒</div>
+      <div class="app-name">Caderninho<br><span class="accent">Digital</span></div>
+    </div>
+
+    <p class="tagline">O caderninho de fiado do seu negócio, agora no celular. Simples, rápido e sem papel.</p>
+
+    <div class="features">
+      <div class="feat">
+        <div class="feat-icon">💳</div>
+        <span>Fiado e empréstimos com controle total</span>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">📊</div>
+        <span>Relatórios PDF para enviar no WhatsApp</span>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">🔔</div>
+        <span>Cobrança fácil direto pelo WhatsApp</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Direito: mockup do celular -->
+  <div class="right">
+    <div class="phone">
+      <div class="phone-screen">
+        <div class="notch"></div>
+
+        <div class="screen-header">
+          <div class="sh-title">Total a receber</div>
+          <div class="sh-value">R$ 2.847,50</div>
+          <div class="sh-sub">12 clientes em aberto</div>
+        </div>
+
+        <div class="screen-cards">
+          <div class="sc">
+            <div class="sc-label">Fiados</div>
+            <div class="sc-val">R$ 1.920</div>
+            <div class="sc-sub">9 clientes</div>
+          </div>
+          <div class="sc">
+            <div class="sc-label">Emprést.</div>
+            <div class="sc-val">R$ 927</div>
+            <div class="sc-sub">3 clientes</div>
+          </div>
+        </div>
+
+        <div class="screen-section-title">Clientes</div>
+
+        <div class="cliente-row">
+          <div class="avatar av1">MJ</div>
+          <div class="cr-info">
+            <div class="cr-name">Maria José</div>
+            <div class="cr-debt">R$ 320,00 · 3 fiados</div>
+          </div>
+          <div class="cr-badge badge-red">Vencido</div>
+        </div>
+
+        <div class="cliente-row">
+          <div class="avatar av2">JC</div>
+          <div class="cr-info">
+            <div class="cr-name">João Carlos</div>
+            <div class="cr-debt">R$ 150,00 · 1 fiado</div>
+          </div>
+          <div class="cr-badge badge-yellow">Em aberto</div>
+        </div>
+
+        <div class="cliente-row">
+          <div class="avatar av3">AS</div>
+          <div class="cr-info">
+            <div class="cr-name">Ana Silva</div>
+            <div class="cr-debt">R$ 80,00 · 2 fiados</div>
+          </div>
+          <div class="cr-badge badge-green">No prazo</div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Badge Play Store -->
+  <div class="play-badge">
+    <div class="pb-icon">▶</div>
+    <div class="pb-text">
+      <div class="pb-top">Disponível no</div>
+      <div class="pb-bot">Google Play</div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Data Safety — Caderninho Digital</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', Arial, sans-serif;
+      font-size: 13px;
+      line-height: 1.65;
+      color: #1a1a2e;
+      background: #fff;
+      padding: 40px;
+      max-width: 820px;
+      margin: 0 auto;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 3px solid #10B981;
+      padding-bottom: 16px;
+      margin-bottom: 28px;
+    }
+    header .logo { font-size: 20px; font-weight: 700; color: #10B981; }
+    header .logo span { color: #1a1a2e; }
+    header .meta { font-size: 11px; color: #6b7280; text-align: right; }
+    h1 { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+    .subtitle { font-size: 13px; color: #6b7280; margin-bottom: 28px; }
+    h2 {
+      font-size: 13px; font-weight: 700; color: #10B981;
+      text-transform: uppercase; letter-spacing: 0.8px;
+      margin: 28px 0 12px;
+      border-left: 4px solid #10B981; padding-left: 10px;
+    }
+
+    /* Seção de pergunta */
+    .qa { margin-bottom: 16px; border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden; }
+    .qa-q {
+      background: #f9fafb;
+      padding: 10px 14px;
+      font-weight: 600;
+      font-size: 12.5px;
+      color: #374151;
+      border-bottom: 1px solid #e5e7eb;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .qa-q .num {
+      background: #10B981; color: #fff;
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      font-size: 10px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .qa-a { padding: 10px 14px 10px 42px; font-size: 12.5px; }
+    .answer-yes {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #d1fae5; color: #065f46;
+      font-weight: 700; font-size: 12px;
+      padding: 2px 12px; border-radius: 99px;
+      margin-bottom: 6px;
+    }
+    .answer-no {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #fee2e2; color: #991b1b;
+      font-weight: 700; font-size: 12px;
+      padding: 2px 12px; border-radius: 99px;
+      margin-bottom: 6px;
+    }
+    .note {
+      background: #fffbeb; border: 1px solid #fde68a;
+      border-left: 4px solid #F59E0B;
+      border-radius: 6px; padding: 8px 12px;
+      font-size: 12px; margin-top: 6px;
+    }
+
+    /* Tabela de dados coletados */
+    table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 12px; }
+    th { background: #10B981; color: #fff; padding: 8px 12px; text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
+    td { padding: 8px 12px; border-bottom: 1px solid #f3f4f6; vertical-align: top; }
+    tr:nth-child(even) td { background: #f9fafb; }
+
+    .chip {
+      display: inline-block;
+      padding: 1px 8px; border-radius: 99px;
+      font-size: 10.5px; font-weight: 600; margin: 1px;
+    }
+    .chip-blue { background: #dbeafe; color: #1e40af; }
+    .chip-green { background: #d1fae5; color: #065f46; }
+    .chip-yellow { background: #fef3c7; color: #92400e; }
+    .chip-red { background: #fee2e2; color: #991b1b; }
+
+    footer {
+      margin-top: 36px; border-top: 1px solid #e5e7eb;
+      padding-top: 14px; font-size: 11px; color: #9ca3af;
+      display: flex; justify-content: space-between;
+    }
+    @media print { body { padding: 20px; } }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Caderninho<span> Digital</span></div>
+  <div class="meta">Data Safety — Google Play Console<br>Gerado em 19/06/2026</div>
+</header>
+
+<h1>Respostas para o Formulário Data Safety</h1>
+<p class="subtitle">Google Play Console → Presença na loja → Data Safety. Preencha na ordem abaixo.</p>
+
+<!-- ===== SEÇÃO 1: COLETA DE DADOS ===== -->
+<h2>1. Coleta e Compartilhamento de Dados</h2>
+
+<div class="qa">
+  <div class="qa-q"><div class="num">1</div> O app coleta ou compartilha algum dado do usuário?</div>
+  <div class="qa-a">
+    <span class="answer-yes">✓ Sim</span>
+    <p>O app coleta dados para funcionar: perfil da loja, dados de clientes (nome, telefone) e dados financeiros (fiados, empréstimos, pagamentos).</p>
+  </div>
+</div>
+
+<div class="qa">
+  <div class="qa-q"><div class="num">2</div> Todos os dados transferidos são criptografados em trânsito?</div>
+  <div class="qa-a">
+    <span class="answer-yes">✓ Sim</span>
+    <p>Toda comunicação com o Supabase usa HTTPS/TLS. Não há transmissão em texto plano.</p>
+  </div>
+</div>
+
+<div class="qa">
+  <div class="qa-q"><div class="num">3</div> Os usuários podem solicitar exclusão dos dados?</div>
+  <div class="qa-a">
+    <span class="answer-yes">✓ Sim</span>
+    <p>Há fluxo de exclusão de conta no app (exigido pelo Google). Ao excluir a conta, todos os dados do comerciante são removidos do Supabase.</p>
+  </div>
+</div>
+
+<!-- ===== SEÇÃO 2: TIPOS DE DADOS ===== -->
+<h2>2. Tipos de Dados Coletados</h2>
+<p style="margin-bottom:12px;">Marque exatamente as categorias abaixo no formulário:</p>
+
+<table>
+  <tr>
+    <th>Categoria (Google Play)</th>
+    <th>Tipo específico</th>
+    <th>Coletado?</th>
+    <th>Compartilhado?</th>
+    <th>Finalidade</th>
+  </tr>
+  <tr>
+    <td><strong>Informações pessoais</strong></td>
+    <td>Nome</td>
+    <td><span class="chip chip-green">Sim</span></td>
+    <td><span class="chip chip-red">Não</span></td>
+    <td>Nome da loja do comerciante + nome dos clientes</td>
+  </tr>
+  <tr>
+    <td><strong>Informações pessoais</strong></td>
+    <td>Endereço de e-mail</td>
+    <td><span class="chip chip-green">Sim</span></td>
+    <td><span class="chip chip-red">Não</span></td>
+    <td>Login / autenticação (Supabase Auth)</td>
+  </tr>
+  <tr>
+    <td><strong>Informações pessoais</strong></td>
+    <td>Número de telefone</td>
+    <td><span class="chip chip-green">Sim</span></td>
+    <td><span class="chip chip-red">Não</span></td>
+    <td>Contato dos clientes para cobranças via WhatsApp</td>
+  </tr>
+  <tr>
+    <td><strong>Informações financeiras</strong></td>
+    <td>Histórico financeiro do usuário</td>
+    <td><span class="chip chip-green">Sim</span></td>
+    <td><span class="chip chip-red">Não</span></td>
+    <td>Registro de fiados, empréstimos e pagamentos dos clientes do comerciante</td>
+  </tr>
+  <tr>
+    <td><strong>Localização</strong></td>
+    <td>Localização precisa / aproximada</td>
+    <td><span class="chip chip-red">Não</span></td>
+    <td><span class="chip chip-red">Não</span></td>
+    <td>Não coletado</td>
+  </tr>
+  <tr>
+    <td><strong>Fotos e vídeos</strong></td>
+    <td>Fotos / vídeos</td>
+    <td><span class="chip chip-red">Não</span></td>
+    <td><span class="chip chip-red">Não</span></td>
+    <td>Não coletado</td>
+  </tr>
+  <tr>
+    <td><strong>Identificadores</strong></td>
+    <td>ID do usuário</td>
+    <td><span class="chip chip-green">Sim</span></td>
+    <td><span class="chip chip-red">Não</span></td>
+    <td>UUID gerado pelo Supabase Auth para isolar dados por comerciante (RLS)</td>
+  </tr>
+  <tr>
+    <td><strong>Dados do app</strong></td>
+    <td>Outras ações no app</td>
+    <td><span class="chip chip-red">Não</span></td>
+    <td><span class="chip chip-red">Não</span></td>
+    <td>Não há analytics ou rastreamento de comportamento</td>
+  </tr>
+</table>
+
+<!-- ===== SEÇÃO 3: FINALIDADE ===== -->
+<h2>3. Finalidade do Uso dos Dados</h2>
+<p style="margin-bottom:12px;">Para cada tipo de dado coletado, marque as finalidades:</p>
+
+<table>
+  <tr>
+    <th>Dado</th>
+    <th>Finalidades a marcar</th>
+  </tr>
+  <tr>
+    <td>Nome, e-mail, telefone</td>
+    <td>
+      <span class="chip chip-blue">Funcionalidade do app</span>
+      <span class="chip chip-blue">Gerenciamento de conta</span>
+    </td>
+  </tr>
+  <tr>
+    <td>Dados financeiros (fiados, empréstimos)</td>
+    <td>
+      <span class="chip chip-blue">Funcionalidade do app</span>
+    </td>
+  </tr>
+  <tr>
+    <td>ID do usuário</td>
+    <td>
+      <span class="chip chip-blue">Segurança, prevenção de fraude e conformidade</span>
+      <span class="chip chip-blue">Gerenciamento de conta</span>
+    </td>
+  </tr>
+</table>
+
+<div class="note">
+  <strong>Não marque:</strong> Publicidade ou marketing, Personalização, Analytics, Pesquisa e desenvolvimento — o app não faz nenhuma dessas coisas com os dados.
+</div>
+
+<!-- ===== SEÇÃO 4: PRÁTICAS DE SEGURANÇA ===== -->
+<h2>4. Práticas de Segurança</h2>
+
+<div class="qa">
+  <div class="qa-q"><div class="num">1</div> Os dados são criptografados em trânsito?</div>
+  <div class="qa-a"><span class="answer-yes">✓ Marcar Sim</span><p>HTTPS/TLS via Supabase.</p></div>
+</div>
+
+<div class="qa">
+  <div class="qa-q"><div class="num">2</div> Os dados são criptografados em repouso?</div>
+  <div class="qa-a">
+    <span class="answer-yes">✓ Marcar Sim</span>
+    <p>O Supabase (PostgreSQL no AWS/Render) criptografa dados em repouso por padrão.</p>
+  </div>
+</div>
+
+<div class="qa">
+  <div class="qa-q"><div class="num">3</div> Os usuários podem solicitar exclusão dos dados?</div>
+  <div class="qa-a"><span class="answer-yes">✓ Marcar Sim</span><p>Fluxo de exclusão de conta implementado no app.</p></div>
+</div>
+
+<div class="qa">
+  <div class="qa-q"><div class="num">4</div> O app segue a Política da Família do Google Play?</div>
+  <div class="qa-a"><span class="answer-no">✗ Não — não marcar</span><p>O app não é destinado a crianças.</p></div>
+</div>
+
+<div class="qa">
+  <div class="qa-q"><div class="num">5</div> O app passou por uma avaliação de segurança independente?</div>
+  <div class="qa-a"><span class="answer-no">✗ Não — não marcar</span><p>Não houve auditoria externa formal. Deixe desmarcado.</p></div>
+</div>
+
+<!-- ===== POLÍTICA DE PRIVACIDADE ===== -->
+<h2>5. Política de Privacidade</h2>
+
+<div class="qa">
+  <div class="qa-q"><div class="num">→</div> URL da Política de Privacidade</div>
+  <div class="qa-a">
+    <p>Informe a URL onde está hospedada a Política de Privacidade do app.</p>
+    <div class="note">
+      <strong>Lembrete:</strong> A Política de Privacidade já foi criada (LGPD). Cole a URL no campo "URL da política de privacidade" no Play Console. Se ainda não está hospedada, use GitHub Pages, Notion público ou qualquer URL estável.
+    </div>
+  </div>
+</div>
+
+<footer>
+  <span>Caderninho Digital — Data Safety · Google Play Console</span>
+  <span>Gerado em 19/06/2026</span>
+</footer>
+
+</body>
+</html>
