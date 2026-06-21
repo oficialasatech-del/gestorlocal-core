@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../auth/presentation/privacidade_screen.dart';
 import '../../auth/presentation/termos_uso_screen.dart';
+import '../../../core/config/app_config.dart';
+import '../../../core/plano/upgrade_dialog.dart';
 import '../data/loja_repository.dart';
 import '../domain/loja.dart';
 import 'loja_controller.dart';
@@ -236,7 +238,7 @@ class _LojaScreenState extends ConsumerState<LojaScreen> {
             error: (error, _) => Center(
               child: Text('Erro ao carregar os dados da loja: $error'),
             ),
-            data: (_) => SingleChildScrollView(
+            data: (loja) => SingleChildScrollView(
               child: Form(
                 key: _formKey,
                 child: Column(
@@ -251,6 +253,8 @@ class _LojaScreenState extends ConsumerState<LojaScreen> {
                       'Informe o nome do estabelecimento que aparecerá nas mensagens e comprovantes.',
                       style: theme.textTheme.bodyLarge,
                     ),
+                    const SizedBox(height: 24),
+                    _cardPlano(theme, loja?.isPremium ?? false),
                     const SizedBox(height: 32),
                     TextFormField(
                       controller: _nomeController,
@@ -358,6 +362,96 @@ class _LojaScreenState extends ConsumerState<LojaScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _cardPlano(ThemeData theme, bool isPremium) {
+    final cor = isPremium ? const Color(0xFFF59E0B) : theme.colorScheme.primary;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1E293B),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: cor.withValues(alpha: 0.4)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: cor.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  isPremium
+                      ? Icons.workspace_premium_rounded
+                      : Icons.card_giftcard_rounded,
+                  color: cor,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isPremium ? 'Plano Premium' : 'Plano Gratuito',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontSize: 16,
+                        color: const Color(0xFFF1F5F9),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      isPremium
+                          ? 'Clientes ilimitados e relatórios em PDF liberados.'
+                          : 'Até ${AppConfig.limiteClientesGratis} clientes, sem relatórios em PDF.',
+                      style: const TextStyle(
+                          color: Color(0xFF94A3B8), fontSize: 13),
+                    ),
+                  ],
+                ),
+              ),
+              if (isPremium)
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: cor.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    'ATIVO',
+                    style: TextStyle(
+                        color: cor,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 11),
+                  ),
+                ),
+            ],
+          ),
+          if (!isPremium) ...[
+            const SizedBox(height: 16),
+            ElevatedButton.icon(
+              icon: const Icon(Icons.workspace_premium_rounded, size: 18),
+              label: const Text('Conhecer o Premium'),
+              style: ElevatedButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+              ),
+              onPressed: () => mostrarUpgradeDialog(
+                context,
+                titulo: 'Desbloqueie o Premium',
+                descricao:
+                    'Cadastre clientes ilimitados e gere relatórios em PDF das suas contas a receber.',
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
