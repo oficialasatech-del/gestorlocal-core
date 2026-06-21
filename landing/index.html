@@ -21,7 +21,7 @@
       // Link do app na Play Store (quando publicado)
       playStore: "#",
       // URLs legais (pode apontar para as telas/páginas hospedadas)
-      politicaPrivacidade: "#",
+      politicaPrivacidade: "https://oficialasatech-del.github.io/gestorlocal-reset/privacidade.html",
       termosUso: "#",
       // Preços
       precoMensal: "R$ 19,90",
@@ -100,6 +100,20 @@
     .card .ico { font-size: 26px; margin-bottom: 12px; }
     .card h3 { font-size: 18px; margin-bottom: 6px; }
     .card p { color: var(--cinza); font-size: 15px; }
+
+    /* Galeria de screenshots */
+    .galeria { background: var(--cinza-claro); }
+    .shots {
+      display: flex; gap: 18px; overflow-x: auto; padding: 8px 4px 16px;
+      scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch;
+    }
+    .shots::-webkit-scrollbar { height: 8px; }
+    .shots::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    .shots img {
+      width: 240px; flex: 0 0 auto; border-radius: 18px;
+      box-shadow: 0 12px 30px rgba(15,23,42,.18); scroll-snap-align: center;
+    }
+    @media (max-width: 600px) { .shots img { width: 200px; } }
 
     /* Planos */
     .planos { background: var(--cinza-claro); }
@@ -197,6 +211,22 @@
         <div class="card"><div class="ico">📊</div><h3>Relatórios em PDF</h3><p>Gere relatórios de contas a receber por período, com vencidos em destaque.</p></div>
         <div class="card"><div class="ico">🔒</div><h3>Seus dados seguros</h3><p>Backup na nuvem e acesso protegido. Só você vê os dados do seu negócio.</p></div>
         <div class="card"><div class="ico">⚡</div><h3>Rápido e simples</h3><p>Interface direta, pensada para usar no balcão, sem complicação.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- GALERIA -->
+  <section class="galeria">
+    <div class="container">
+      <h2 class="section-title">Veja o app por dentro</h2>
+      <p class="section-sub">Simples de usar no balcão, do cadastro à cobrança.</p>
+      <div class="shots">
+        <img src="screenshots/01_dashboard.png" alt="Tela inicial com total a receber" loading="lazy" />
+        <img src="screenshots/02_clientes.png" alt="Lista de clientes" loading="lazy" />
+        <img src="screenshots/03_detalhe.png" alt="Histórico do cliente" loading="lazy" />
+        <img src="screenshots/04_relatorio_pdf.png" alt="Relatório em PDF" loading="lazy" />
+        <img src="screenshots/05_novo_fiado.png" alt="Lançar um fiado" loading="lazy" />
+        <img src="screenshots/06_whatsapp.png" alt="Cobrança pelo WhatsApp" loading="lazy" />
       </div>
     </div>
   </section>
