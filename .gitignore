@@ -29,6 +29,11 @@ android/app/release/
 .env.*.local
 debug.keystore
 
+## Firebase
+.firebase/
+firebase-debug.log
+.firebaserc.local
+
 ## Build artifacts
 /build
 /captures
