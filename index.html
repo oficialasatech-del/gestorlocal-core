@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Caderninho Digital — Controle seu fiado e empréstimos no celular</title>
+  <meta name="description" content="O caderninho de fiado digital para o microcomerciante. Controle clientes, fiados e empréstimos, e cobre pelo WhatsApp. Plano Premium com relatórios em PDF e clientes ilimitados." />
+
+  <!-- ====================================================================== -->
+  <!-- CONFIG — PREENCHA AQUI OS DADOS REAIS DA OFICIALASATECH                 -->
+  <!-- Estes são PLACEHOLDERS. Troque pelos valores reais antes de publicar.  -->
+  <!-- ====================================================================== -->
+  <script>
+    const CONFIG = {
+      // WhatsApp de vendas (somente dígitos, com DDI 55). Ex.: "5599999999999"
+      whatsapp: "5599999999999",
+      // Chave Pix da oficialasatech (e-mail, telefone, CNPJ ou aleatória)
+      pixChave: "oficialasatech@gmail.com",
+      // Nome do recebedor exibido junto ao Pix
+      pixNome: "André Nery da Silva Pinheiro",
+      // Link do app na Play Store (quando publicado)
+      playStore: "#",
+      // URLs legais (pode apontar para as telas/páginas hospedadas)
+      politicaPrivacidade: "https://oficialasatech-del.github.io/gestorlocal-core/privacidade.html",
+      termosUso: "https://oficialasatech-del.github.io/gestorlocal-core/termos.html",
+      // Preços
+      precoMensal: "R$ 19,90",
+      precoAnual: "R$ 159",
+    };
+  </script>
+
+  <style>
+    :root {
+      --verde: #10B981;
+      --verde-escuro: #059669;
+      --tinta: #0F172A;
+      --cinza: #64748B;
+      --cinza-claro: #F1F5F9;
+      --borda: #E2E8F0;
+      --wpp: #25D366;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--tinta);
+      line-height: 1.6;
+      background: #fff;
+    }
+    .container { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+    a { color: inherit; }
+
+    /* Header */
+    header {
+      position: sticky; top: 0; z-index: 10;
+      background: rgba(255,255,255,0.9); backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--borda);
+    }
+    .nav { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+    .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; }
+    .logo-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(135deg, var(--verde), var(--verde-escuro));
+      display: grid; place-items: center; color: #fff; font-size: 18px;
+    }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 12px 20px; border-radius: 12px; font-weight: 700;
+      text-decoration: none; border: none; cursor: pointer; font-size: 15px;
+      transition: transform .08s ease, opacity .2s ease;
+    }
+    .btn:active { transform: scale(.98); }
+    .btn-verde { background: var(--verde); color: #fff; }
+    .btn-wpp { background: var(--wpp); color: #fff; }
+    .btn-ghost { background: transparent; color: var(--tinta); border: 1px solid var(--borda); }
+    .btn-block { width: 100%; justify-content: center; }
+
+    /* Hero */
+    .hero { padding: 72px 0 48px; text-align: center; }
+    .badge {
+      display: inline-block; background: #ECFDF5; color: var(--verde-escuro);
+      padding: 6px 14px; border-radius: 999px; font-weight: 700; font-size: 13px; margin-bottom: 20px;
+    }
+    .hero h1 { font-size: clamp(30px, 5vw, 48px); line-height: 1.15; letter-spacing: -0.02em; }
+    .hero h1 span { color: var(--verde); }
+    .hero p { color: var(--cinza); font-size: 18px; max-width: 620px; margin: 18px auto 28px; }
+    .hero-cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+    /* Seções */
+    section { padding: 56px 0; }
+    .section-title { text-align: center; font-size: clamp(24px, 4vw, 34px); letter-spacing: -0.02em; }
+    .section-sub { text-align: center; color: var(--cinza); max-width: 560px; margin: 12px auto 36px; }
+
+    .grid { display: grid; gap: 20px; }
+    .grid-3 { grid-template-columns: repeat(3, 1fr); }
+    @media (max-width: 800px) { .grid-3 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: #fff; border: 1px solid var(--borda); border-radius: 16px; padding: 24px;
+    }
+    .card .ico { font-size: 26px; margin-bottom: 12px; }
+    .card h3 { font-size: 18px; margin-bottom: 6px; }
+    .card p { color: var(--cinza); font-size: 15px; }
+
+    /* Galeria de screenshots */
+    .galeria { background: var(--cinza-claro); }
+    .shots {
+      display: flex; gap: 18px; overflow-x: auto; padding: 8px 4px 16px;
+      scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch;
+    }
+    .shots::-webkit-scrollbar { height: 8px; }
+    .shots::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    .shots img {
+      width: 240px; flex: 0 0 auto; border-radius: 18px;
+      box-shadow: 0 12px 30px rgba(15,23,42,.18); scroll-snap-align: center;
+    }
+    @media (max-width: 600px) { .shots img { width: 200px; } }
+
+    /* Planos */
+    .planos { background: var(--cinza-claro); }
+    .planos-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; max-width: 760px; margin: 0 auto; }
+    @media (max-width: 700px) { .planos-grid { grid-template-columns: 1fr; } }
+    .plano {
+      background: #fff; border: 1px solid var(--borda); border-radius: 18px; padding: 28px;
+      display: flex; flex-direction: column;
+    }
+    .plano.destaque { border: 2px solid var(--verde); box-shadow: 0 12px 30px rgba(16,185,129,.15); }
+    .plano .nome { font-weight: 800; font-size: 20px; }
+    .plano .preco { font-size: 34px; font-weight: 800; margin: 10px 0 2px; }
+    .plano .preco small { font-size: 15px; color: var(--cinza); font-weight: 600; }
+    .plano .anual { color: var(--verde-escuro); font-size: 14px; font-weight: 700; margin-bottom: 16px; }
+    .plano ul { list-style: none; margin: 12px 0 22px; display: grid; gap: 10px; }
+    .plano li { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; }
+    .plano li::before { content: "✓"; color: var(--verde); font-weight: 800; }
+    .plano li.no { color: var(--cinza); }
+    .plano li.no::before { content: "—"; color: var(--cinza); }
+    .plano .topo { margin-top: auto; }
+    .tag { display: inline-block; background: var(--verde); color: #fff; font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; margin-bottom: 10px; }
+
+    /* Passos */
+    .passos-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+    @media (max-width: 800px) { .passos-grid { grid-template-columns: 1fr; } }
+    .passo { text-align: center; }
+    .passo .num {
+      width: 44px; height: 44px; border-radius: 50%; background: var(--verde); color: #fff;
+      display: grid; place-items: center; font-weight: 800; margin: 0 auto 12px; font-size: 18px;
+    }
+
+    /* Pix */
+    .pix { background: var(--tinta); color: #fff; text-align: center; }
+    .pix .section-title { color: #fff; }
+    .pix-box {
+      max-width: 480px; margin: 24px auto 0; background: #1E293B; border: 1px solid #334155;
+      border-radius: 16px; padding: 24px;
+    }
+    .pix-chave {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      background: #0F172A; border: 1px solid #334155; border-radius: 12px; padding: 14px 16px; margin-top: 14px;
+    }
+    .pix-chave code { font-size: 15px; word-break: break-all; text-align: left; }
+    .pix small { color: #94A3B8; }
+
+    /* CTA final */
+    .cta-final { text-align: center; }
+    .cta-final .box {
+      background: linear-gradient(135deg, var(--verde), var(--verde-escuro));
+      color: #fff; border-radius: 24px; padding: 48px 24px;
+    }
+    .cta-final h2 { font-size: clamp(24px, 4vw, 32px); }
+    .cta-final p { opacity: .92; margin: 10px auto 24px; max-width: 480px; }
+    .cta-final .btn-wpp { background: #fff; color: var(--verde-escuro); }
+
+    /* Footer */
+    footer { border-top: 1px solid var(--borda); padding: 32px 0; color: var(--cinza); font-size: 14px; }
+    .foot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .foot a { text-decoration: none; }
+    .foot a:hover { color: var(--verde-escuro); }
+
+    .copied { color: var(--verde) !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <div class="logo"><span class="logo-mark">📒</span> Caderninho Digital</div>
+      <a class="btn btn-verde" id="nav-cta" href="#planos">Assinar Premium</a>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="container">
+      <span class="badge">📱 Feito para o microcomerciante</span>
+      <h1>O seu caderninho de fiado, <span>agora no celular</span></h1>
+      <p>Controle clientes, fiados e empréstimos, calcule juros automaticamente e cobre pelo WhatsApp com um toque. Simples como o caderninho de sempre — só que muito mais poderoso.</p>
+      <div class="hero-cta">
+        <a class="btn btn-wpp" id="hero-wpp" href="#">💬 Falar no WhatsApp</a>
+        <a class="btn btn-ghost" id="hero-play" href="#">⬇️ Baixar o app</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- BENEFÍCIOS -->
+  <section>
+    <div class="container">
+      <h2 class="section-title">Tudo que você precisa para organizar as contas</h2>
+      <p class="section-sub">Pare de perder dinheiro com anotações soltas e cobranças esquecidas.</p>
+      <div class="grid grid-3">
+        <div class="card"><div class="ico">📝</div><h3>Fiados organizados</h3><p>Cadastre vendas a prazo por cliente, com vencimento e saldo sempre atualizado.</p></div>
+        <div class="card"><div class="ico">💸</div><h3>Empréstimos com juros</h3><p>Controle empréstimos com cálculo automático de juros e renovação por ciclo.</p></div>
+        <div class="card"><div class="ico">💬</div><h3>Cobrança no WhatsApp</h3><p>Envie lembretes e comprovantes prontos pelo WhatsApp em um toque.</p></div>
+        <div class="card"><div class="ico">📊</div><h3>Relatórios em PDF</h3><p>Gere relatórios de contas a receber por período, com vencidos em destaque.</p></div>
+        <div class="card"><div class="ico">🔒</div><h3>Seus dados seguros</h3><p>Backup na nuvem e acesso protegido. Só você vê os dados do seu negócio.</p></div>
+        <div class="card"><div class="ico">⚡</div><h3>Rápido e simples</h3><p>Interface direta, pensada para usar no balcão, sem complicação.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- GALERIA -->
+  <section class="galeria">
+    <div class="container">
+      <h2 class="section-title">Veja o app por dentro</h2>
+      <p class="section-sub">Simples de usar no balcão, do cadastro à cobrança.</p>
+      <div class="shots">
+        <img src="screenshots/01_dashboard.png" alt="Tela inicial com total a receber" loading="lazy" />
+        <img src="screenshots/02_clientes.png" alt="Lista de clientes" loading="lazy" />
+        <img src="screenshots/03_detalhe.png" alt="Histórico do cliente" loading="lazy" />
+        <img src="screenshots/04_relatorio_pdf.png" alt="Relatório em PDF" loading="lazy" />
+        <img src="screenshots/05_novo_fiado.png" alt="Lançar um fiado" loading="lazy" />
+        <img src="screenshots/06_whatsapp.png" alt="Cobrança pelo WhatsApp" loading="lazy" />
+      </div>
+    </div>
+  </section>
+
+  <!-- PLANOS -->
+  <section class="planos" id="planos">
+    <div class="container">
+      <h2 class="section-title">Escolha seu plano</h2>
+      <p class="section-sub">Comece grátis. Quando seu negócio crescer, libere o Premium.</p>
+      <div class="planos-grid">
+        <div class="plano">
+          <div class="nome">Grátis</div>
+          <div class="preco">R$ 0<small>/sempre</small></div>
+          <div class="anual">&nbsp;</div>
+          <ul>
+            <li>Até 10 clientes</li>
+            <li>Fiados e empréstimos</li>
+            <li>Cobrança pelo WhatsApp</li>
+            <li class="no">Relatórios em PDF</li>
+            <li class="no">Clientes ilimitados</li>
+          </ul>
+          <div class="topo">
+            <a class="btn btn-ghost btn-block" id="play-gratis" href="#">Baixar grátis</a>
+          </div>
+        </div>
+        <div class="plano destaque">
+          <span class="tag">MAIS POPULAR</span>
+          <div class="nome">Premium</div>
+          <div class="preco" id="preco-mensal">R$ 19,90<small>/mês</small></div>
+          <div class="anual" id="preco-anual">ou R$ 159/ano (economize ~33%)</div>
+          <ul>
+            <li><strong>Clientes ilimitados</strong></li>
+            <li><strong>Relatórios em PDF</strong></li>
+            <li>Fiados e empréstimos</li>
+            <li>Cobrança pelo WhatsApp</li>
+            <li>Suporte prioritário</li>
+          </ul>
+          <div class="topo">
+            <a class="btn btn-wpp btn-block" id="planos-wpp" href="#">💬 Assinar pelo WhatsApp</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMO ASSINAR -->
+  <section>
+    <div class="container">
+      <h2 class="section-title">Como assinar o Premium</h2>
+      <p class="section-sub">Pagamento por Pix, ativação rápida. Sem cartão, sem burocracia.</p>
+      <div class="passos-grid">
+        <div class="passo"><div class="num">1</div><h3>Faça o Pix</h3><p>Use a chave Pix abaixo no valor do plano escolhido (mensal ou anual).</p></div>
+        <div class="passo"><div class="num">2</div><h3>Envie o comprovante</h3><p>Mande o comprovante e o e-mail da sua conta no nosso WhatsApp.</p></div>
+        <div class="passo"><div class="num">3</div><h3>Premium liberado</h3><p>Ativamos seu acesso Premium no app. Pronto para usar tudo!</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PIX -->
+  <section class="pix">
+    <div class="container">
+      <h2 class="section-title">Pague com Pix</h2>
+      <div class="pix-box">
+        <div style="font-weight:700">Chave Pix (<span id="pix-nome">OficialAsaTech</span>)</div>
+        <div class="pix-chave">
+          <code id="pix-chave">PREENCHER-CHAVE-PIX</code>
+          <button class="btn btn-verde" id="btn-copiar" style="padding:8px 14px">Copiar</button>
+        </div>
+        <p style="margin-top:14px"><small>Após o pagamento, envie o comprovante no WhatsApp para liberarmos o Premium.</small></p>
+        <a class="btn btn-wpp btn-block" id="pix-wpp" href="#" style="margin-top:16px">💬 Enviar comprovante no WhatsApp</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA FINAL -->
+  <section class="cta-final">
+    <div class="container">
+      <div class="box">
+        <h2>Organize seu negócio hoje</h2>
+        <p>Baixe grátis e comece a controlar seus fiados em minutos. Faça o upgrade quando quiser.</p>
+        <a class="btn btn-wpp" id="final-wpp" href="#">💬 Falar com a gente</a>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="container foot">
+      <div>© <span id="ano"></span> OficialAsaTech — Caderninho Digital</div>
+      <div style="display:flex; gap:18px">
+        <a id="link-priv" href="#">Política de Privacidade</a>
+        <a id="link-termos" href="#">Termos de Uso</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Mensagens prontas para o WhatsApp
+    const msgGeral = encodeURIComponent("Olá! Quero saber mais sobre o Caderninho Digital. 📒");
+    const msgAssinar = encodeURIComponent("Olá! Quero assinar o plano Premium do Caderninho Digital.");
+    const msgComprovante = encodeURIComponent("Olá! Fiz o Pix do plano Premium do Caderninho Digital. Segue o comprovante e o e-mail da minha conta:");
+
+    const wpp = (msg) => `https://wa.me/${CONFIG.whatsapp}?text=${msg}`;
+
+    // Liga os botões de WhatsApp
+    document.getElementById("hero-wpp").href = wpp(msgGeral);
+    document.getElementById("planos-wpp").href = wpp(msgAssinar);
+    document.getElementById("pix-wpp").href = wpp(msgComprovante);
+    document.getElementById("final-wpp").href = wpp(msgGeral);
+
+    // Play Store / app
+    ["hero-play", "play-gratis"].forEach(id => document.getElementById(id).href = CONFIG.playStore);
+
+    // Pix
+    document.getElementById("pix-chave").textContent = CONFIG.pixChave;
+    document.getElementById("pix-nome").textContent = CONFIG.pixNome;
+
+    // Preços
+    document.getElementById("preco-mensal").innerHTML = `${CONFIG.precoMensal}<small>/mês</small>`;
+    document.getElementById("preco-anual").textContent = `ou ${CONFIG.precoAnual}/ano (economize ~33%)`;
+
+    // Links legais
+    document.getElementById("link-priv").href = CONFIG.politicaPrivacidade;
+    document.getElementById("link-termos").href = CONFIG.termosUso;
+
+    // Ano
+    document.getElementById("ano").textContent = new Date().getFullYear();
+
+    // Copiar chave Pix
+    document.getElementById("btn-copiar").addEventListener("click", async (e) => {
+      try {
+        await navigator.clipboard.writeText(CONFIG.pixChave);
+        const b = e.target;
+        const txt = b.textContent;
+        b.textContent = "Copiado!";
+        b.classList.add("copied");
+        setTimeout(() => { b.textContent = txt; b.classList.remove("copied"); }, 1800);
+      } catch (_) {}
+    });
+  </script>
+</body>
+</html>
