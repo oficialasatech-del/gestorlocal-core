@@ -17,7 +17,7 @@ class AppConfig {
   /// TODO: substituir pela URL real antes do lançamento.
   static const String siteVendas = String.fromEnvironment(
     'SITE_VENDAS',
-    defaultValue: 'https://caderninhodigital.com.br',
+    defaultValue: 'https://fiado.asatechbr.com.br',
   );
 
   /// Limite de clientes ativos no plano gratuito.
